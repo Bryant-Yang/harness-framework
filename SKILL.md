@@ -42,11 +42,11 @@ description: "Set up or maintain project agent contracts, context routing, and v
 - **新项目**：按实际风险和已授权范围实例化必要骨架，红线数量由风险决定。判据见 protocol「新项目执行口径」。
 - **旧项目**：**不覆盖**已有 README/AGENTS/CLAUDE/GEMINI/CI；冲突生成候选文件（如 `HARNESS.harness-new.md`）
   或最小合并；已存在违规列入历史债 baseline，**只拦新增**。判据见 protocol「旧项目执行口径」。
-- **已接入项目**：不重跑八步实例化。按 protocol「已接入项目维护口径」只同步受影响的事实源、引用与控制；Gate 变更做负向校准。普通业务改动不触发 Harness 维护。
+- **已接入项目**：不重跑八步实例化。按 protocol「已接入项目维护口径」只同步受影响的事实源、引用与控制，并用 `scripts/audit-project.py` 检查版本漂移、假绿扫描器与 ADR 索引；Gate 变更做负向校准。现行 Owner Doc 只保留当前有效规则，阶段 / MVP 文档验收后封存不回改。普通业务改动不触发 Harness 维护。
 
-## 多工具入口（机制 0）
-`AGENTS.md` 是唯一项目入口；事实由指定 Owner Doc 持有。对不原生读它的工具放**薄指针**：Claude Code → `CLAUDE.md`、
-Gemini CLI / Antigravity → `GEMINI.md`，内容只有一行 `@AGENTS.md` 导入。**指针只指，不写规则**。
+## 多工具入口与 Monorepo（机制 0）
+`AGENTS.md` 是唯一项目入口；事实由指定 Owner Doc 持有。对优先读自有文件或不原生读它的工具放**薄指针**：Claude Code → `CLAUDE.md`、
+Gemini CLI / Antigravity → `GEMINI.md`，内容只有一行 `@AGENTS.md` 导入。**指针只指，不写规则**。Monorepo 可按需在 `apps/<app>/AGENTS.md` 或 `packages/<pkg>/AGENTS.md` 写该包局部命令与边界，不重复根入口规则；改共享包连带验证下游消费包。
 
 项目实际存在 Agent 定义、Skills、编排器或工具专用规则时，才审计悬空引用、职责重叠与复用机会；不存在时跳过，不创建空台账。对具体且高影响的系统边界，Sensor 应验证 producer 实际输出 → contract / transform → consumer 预期，而不是分别证明两端存在。
 
@@ -58,7 +58,7 @@ Gemini CLI / Antigravity → `GEMINI.md`，内容只有一行 `@AGENTS.md` 导�
 
 - `AGENTS.md` 与 workflow 场景是稳定入口；在平台规则与用户当前指令之下，项目事实 / Owner Doc > Skills > memory / 建议性上下文。
 - 开工时只加载 always-on、命中场景的 task-loaded，以及当前动作所需的 phase-loaded 文档；用路径 / 场景 / 证据锚点 Probe 检查漏载。
-- 单次普通失败只修当前任务。重复至少两次，或一次高严重度逃逸，形成 Evidence Packet 并分类：项目事实进 SPEC / ADR，复用方法进 Candidate Skill，机械可拒模式进 Gate，语义漏检进 Sensor，重试 / 状态 / 幂等进普通代码。
+- 单次普通失败只修当前任务。重复至少两次，或一次高严重度逃逸，形成 Evidence Packet 并按从硬到软优先落点：结构 / 接口消除 → 类型 / Schema → 机械 Gate（配 baseline） → 测试 / 语义 Sensor → 常驻文档排最后。机械门禁全仓生效且历史债清零后，删掉文档中重复的文字叮嘱。单项目经验在至少两个独立仓库验证前不升入全局技能。
 - 在普通业务任务中自行发现的经验先成为 Candidate，不自动修改正式 Skill 或项目契约。用户明确要求维护这些文件时，按已授权范围直接修改、验证并保留回滚，不把 Candidate 流程变成重复批准。改变共享契约或发布范围仍需相应 Owner 授权；正式经验晋级保留原失败回放、反例和路由验证。
 - 达到经验触发条件后，用薄索引和主题条目按任务召回；稳定 ID 与 candidate / evaluated / active / retired 状态保留历史。正式规则只在一个事实源维护，Skill 效果用同条件有 / 无 Skill 评测，失效经验退役。
 - 只有检测到 runner 时才补 Consumption Contract：输入目标、范围、Guides、Sensors、关闭证据、权限和停止条件；输出状态、证据、失败 Sensor 与外部副作用。runner 不拥有项目事实，也不得降低门禁。
@@ -74,8 +74,9 @@ Gemini CLI / Antigravity → `GEMINI.md`，内容只有一行 `@AGENTS.md` 导�
 - `docs/experience-learning.md` — 首次失败索引、按任务召回、状态、Skill A/B、退役
 - `examples/experience-loop/` — 本仓真实扫描错误假绿的旧 / 新回放；模型 A/B 未运行
 - `examples/node-orders-api/` — 假想业务的字段示例，grep 是有限 smoke，业务 fixtures / CI 未实现
-- `scripts/validate-instantiation.py` — 实例化文档与锚点检查，不代替语义验收
-- `scripts/check-baseline.py` — 只拦新增的文本 baseline；保留重复计数，扫描错误阻断
+- `scripts/validate-instantiation.py` — 实例化文档、Monorepo 子包入口与锚点检查，不代替语义验收
+- `scripts/audit-project.py` — 已接入项目的版本漂移、`|| true` 假绿扫描器、红线对齐、ADR 重号 / 漏索引与本地钩子体检
+- `scripts/check-baseline.py` — `capture / check / tighten` 文本 baseline；只拦新增并支持单向收紧，扫描错误阻断
 
 ## 最关键的一条
 机制 2.5（红线守门）不可跳过——**红线没有机械闸门就只是装饰**，制造「我们有规矩」的假象比没规矩更危险。

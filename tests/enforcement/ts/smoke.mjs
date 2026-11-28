@@ -46,7 +46,17 @@ try {
   const [dynamic] = await eslint.lintText("void import('legacy-lib')", { filePath: path.join(temp, 'src/domain/a.ts') })
   assert(!dynamic.messages.some(x => x.ruleId === 'no-restricted-imports'))
   count++
-  for (const [message, status] of [['feat(harness): evolve experience controls\n', 0], ['invalid message\n', 1], ['fix: ' + 'x'.repeat(73) + '\n', 1], ['fix: ends with a period.\n', 1], ['fix: 修复门禁。\n', 1]]) {
+  for (const [message, status] of [
+    ['feat(harness): evolve experience controls\n', 0],
+    ['feat(ui): 文案接入 t()\n', 0],
+    ['feat(@acme/orders): support scoped package\n', 0],
+    ['feat: header\n\nSee: https://example.com/' + 'x'.repeat(100) + '\n', 0],
+    ['feat: header\nno blank line\n', 1],
+    ['invalid message\n', 1],
+    ['fix: ' + 'x'.repeat(73) + '\n', 1],
+    ['fix: ends with a period.\n', 1],
+    ['fix: 修复门禁。\n', 1],
+  ]) {
     const result = spawnSync(path.join(fixture, 'node_modules/.bin/commitlint'),
       ['--config', path.join(root, 'templates/enforcement/commitlint.config.cjs')],
       { cwd: fixture, input: message, encoding: 'utf8', env: { ...process.env, NODE_PATH: path.join(fixture, 'node_modules') } })

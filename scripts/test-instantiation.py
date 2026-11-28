@@ -101,7 +101,24 @@ def product_probes():
         check()
         controls.write_text(controls.read_text() + '\n<!-- owner: <OWNER> -->\n')
         check('unresolved <OWNER>')
-    print(f'PASS: {count} full product / pruned product / marker / evidence / source-link probes')
+        controls.write_text(original)
+        # Monorepo sub-package AGENTS.md files are discovered and checked automatically,
+        # while dependency directories like node_modules are ignored.
+        sub_agents = root / 'packages/core/AGENTS.md'
+        sub_agents.parent.mkdir(parents=True)
+        sub_agents.write_text('# core package\n\nSee [HARNESS](../../HARNESS.md).\n')
+        ignored_agents = root / 'node_modules/dep/AGENTS.md'
+        ignored_agents.parent.mkdir(parents=True)
+        ignored_agents.write_text('[Broken](missing-dep-doc.md)\n<PROJECT>\n')
+        venv_agents = root / '.venv/lib/pkg/AGENTS.md'
+        venv_agents.parent.mkdir(parents=True)
+        venv_agents.write_text('[Broken](missing-venv-doc.md)\n<PROJECT>\n')
+        check()
+        sub_agents.write_text('# core package\n\n[Broken](missing-local.md)\n')
+        check('packages/core/AGENTS.md: broken link')
+        sub_agents.write_text('# core package\n\n<PROJECT>\n')
+        check('packages/core/AGENTS.md: unresolved <PROJECT>')
+    print(f'PASS: {count} full product / monorepo / pruned product / marker / evidence / source-link probes')
 
 
 def main():

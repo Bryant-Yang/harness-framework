@@ -7,7 +7,7 @@
 1. 从 HARNESS §8 选启用的阻断规则，确定输入范围、匹配语义与检测边界。
 2. 复制 `scripts/check-redlines.sh` 到项目 `scripts/`，独立填写 `EXPECTED_IDS` 和启用的 `check` 行，改语言后缀与路径。未配置模板返回 ERROR，不能当绿灯。
 3. 对语法 / 结构保证接 AST / lint / 结构测试。TS 骨架注册 parser / plugin，适配层仅豁免重依赖，不豁免全局旧依赖禁令。
-4. 有对应提交规范时复制 commitlint 配置，并将 CLI 和 preset 写进项目 lockfile；CI 骨架检查 PR / push 范围。本地 commit-msg hook 只能补充，不能替代 CI。
+4. 有对应提交规范时复制 `commitlint.config.cjs`，并将 CLI 和 preset 写进项目 lockfile；同时可复制 `githooks/` 到项目 `.githooks/`、复制 `scripts/install-githooks.sh` 到 `scripts/` 并运行 `bash scripts/install-githooks.sh`，无需 Node 即可在本地提交时执行 `pre-commit`（跑 `check-redlines.sh`）与 `commit-msg`（验 Conventional Commits）。本地钩子能堵住远端 CI 待接线或多客户端裸提交空窗，但因 Git 存在 `--no-verify`，服务端 CI 仍是最终兜底。
 5. 合并到现有 CI，按实际授权配置 required checks / branch protection；无权限则列出具体外部待办。
 6. 验证每条规则的合法、违规与错误输入；清理本次探针，必要检查再通过。失败反馈要能定位规则、文件和修复事实源。
 
@@ -27,9 +27,12 @@ python3 /path/to/framework/scripts/check-baseline.py capture docs/baselines/R1.t
 # baseline 经对应 Owner 批准并纳入版本控制后，CI 使用同一命令
 python3 /path/to/framework/scripts/check-baseline.py check docs/baselines/R1.txt -- \
   rg -n --no-heading --color never 'legacy-lib' src
+# 清理一批历史债后单向收紧（若有新增命中则拒绝写回）
+python3 /path/to/framework/scripts/check-baseline.py tighten docs/baselines/R1.txt -- \
+  rg -n --no-heading --color never 'legacy-lib' src
 ```
 
-已有 baseline 不会被 capture 覆盖。更换匹配模式、扫描目录或批准扩大时明确 review；文本 baseline 允许等量等内容的移动，不保证每个语义引用的身份。
+已有 baseline 不会被 capture 覆盖；tighten 仅在无新增命中且存量减少时写回更小的基线。更换匹配模式、扫描目录或批准扩大时明确 review；文本 baseline 允许等量等内容的移动，不保证每个语义引用的身份。
 
 ## 框架自身验证
 

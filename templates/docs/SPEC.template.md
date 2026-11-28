@@ -2,7 +2,7 @@
 
 <!-- harness:behaviour-evidence=canonical-source -->
 
-> <PROJECT> 业务用例集。本文是业务、产品、开发的**共同语言**。
+> <PROJECT> 业务用例集。本文是业务、产品、开发的**共同语言**，只维护当前有效产品行为与验收证据；单次阶段 / MVP 范围文档在签收后封存，不再回头打补丁。
 >
 > 工程契约见 [`../HARNESS.md`](../HARNESS.md)；按场景的工作流见 [`workflow.md`](workflow.md)。
 >

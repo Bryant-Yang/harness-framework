@@ -10,7 +10,7 @@ import sys
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['capture', 'check'])
+    parser.add_argument('mode', choices=['capture', 'check', 'tighten'])
     parser.add_argument('baseline', type=Path)
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -47,6 +47,14 @@ def main():
         for finding, count in sorted(added.items()):
             print(f'FAIL: +{count} {finding}')
         return 1
+    if args.mode == 'tighten':
+        removed = sum((baseline - current).values())
+        if removed:
+            args.baseline.write_text(''.join(f'{x}\n' for x in sorted(findings)))
+            print(f'TIGHTENED: removed {removed} resolved findings ({len(findings)} remaining)')
+        else:
+            print(f'PASS: baseline already minimal ({len(findings)} findings)')
+        return 0
     print('PASS: no new findings against approved baseline')
     return 0
 

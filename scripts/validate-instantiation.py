@@ -27,8 +27,23 @@ def slug(heading):
     return re.sub(r'[^\w\- ]', '', heading).replace(' ', '-')
 
 
+def strip_code(text):
+    text = re.sub(r'^[ \t]*```.*?^[ \t]*```\s*$', '', text, flags=re.M | re.S)
+    return re.sub(r'`[^`\n]+`', '', text)
+
+
+def parse_owners(bindings, parser):
+    owners = dict(DEFAULT_OWNERS)
+    for binding in bindings:
+        key, separator, value = binding.partition('=')
+        if not separator or key not in owners or not value:
+            parser.error(f'invalid owner binding: {binding}')
+        owners[key] = value
+    return owners
+
+
 def anchors(text):
-    text = re.sub(r'^```.*?^```\s*$', '', text, flags=re.M | re.S)
+    text = re.sub(r'^[ \t]*```.*?^[ \t]*```\s*$', '', text, flags=re.M | re.S)
     result = set(re.findall(r'<a\s+(?:id|name)=[\'"]([^\'"]+)', text))
     counts = {}
     for heading in re.findall(r'^#{1,6}\s+(.+?)(?:\s+#+)?\s*$', text, re.M):
@@ -39,11 +54,24 @@ def anchors(text):
     return result
 
 
+def find_sub_entries(root):
+    ignored = {'node_modules', 'dist', 'build', 'out', 'target', 'coverage', 'vendor', 'venv', '__pycache__'}
+    entries = []
+    for path in sorted(root.rglob('AGENTS.md')):
+        if path == root / 'AGENTS.md':
+            continue
+        parts = path.relative_to(root).parts[:-1]
+        if any(part.startswith('.') or part in ignored for part in parts):
+            continue
+        entries.append(path)
+    return entries
+
+
 def validate(root, profile, legacy, owners):
     root = root.resolve()
     errors = []
     keys = ['direction', 'workflow', 'controls'] + (['behaviour'] if profile == 'product' else [])
-    pending = [root / 'AGENTS.md'] + [root / owners[k] for k in keys]
+    pending = [root / 'AGENTS.md'] + find_sub_entries(root) + [root / owners[k] for k in keys]
     visited = set()
     legacy_link = False
     while pending:
@@ -67,7 +95,7 @@ def validate(root, profile, legacy, owners):
         for token in sorted(set(PLACEHOLDER.findall(text))):
             if token in KNOWN_TOKENS:
                 errors.append(f'{doc.relative_to(root)}: unresolved <{token}>')
-        linked_text = re.sub(r'^```.*?^```\s*$', '', text, flags=re.M | re.S)
+        linked_text = strip_code(text)
         labels = {raw: label for label, raw in re.findall(r'(?<!!)\[([^\]\n]*)\]\(([^)\n]+)\)', linked_text)}
         for raw in LINK.findall(linked_text):
             link = raw.strip().split(' "', 1)[0].strip('<>')
@@ -99,12 +127,7 @@ def main():
     parser.add_argument('--legacy', action='store_true')
     parser.add_argument('--owner', action='append', default=[], metavar='ROLE=PATH')
     args = parser.parse_args()
-    owners = dict(DEFAULT_OWNERS)
-    for binding in args.owner:
-        key, separator, value = binding.partition('=')
-        if not separator or key not in owners or not value:
-            parser.error(f'invalid owner binding: {binding}')
-        owners[key] = value
+    owners = parse_owners(args.owner, parser)
     try:
         errors, count = validate(args.project, args.profile, args.legacy, owners)
     except (OSError, ValueError) as exc:

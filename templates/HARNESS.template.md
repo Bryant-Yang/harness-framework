@@ -1,6 +1,6 @@
 # <PROJECT> 工程契约（HARNESS）
 
-> 作者：<AUTHOR>　最近更新：<YYYY-MM-DD>　Harness Framework：2.4.0（来源 commit：<sha>）
+> 作者：<AUTHOR>　最近更新：<YYYY-MM-DD>　Harness Framework：2.5.0（来源 commit：<sha>）
 >
 > 这是 **工程侧的契约文档**：北极星原则、技术栈、目录结构、红线、决策入口。配套 [`docs/SPEC.md`](docs/SPEC.md)（业务规格）与 [`docs/workflow.md`](docs/workflow.md)（按场景的工作流）。
 >
@@ -52,7 +52,7 @@
 | 单一来源 | 一种坐标系、一种时间格式、一种事件总线、一种 i18n。不并存多套方案。 |
 | 边界先行 | 先定层间契约，再写实现。 |
 | 可测胜过可看 | 核心逻辑必须有单测；UI 用集成测试覆盖关键路径。 |
-| 反 God-Class | 任何文件 > <N> 行视为重构信号。 |
+| 职责优先于行数 | 文件 > <N> 行作为多职责与变更热度审查信号，不设强制行数红线，不为凑短文件拆碎片。 |
 | 显式状态机 | 复杂交互以 FSM 表达，禁止散落布尔标志。 |
 | 性能预算 | 关键指标有明确上限，不达标即未完成。 |
 
@@ -77,13 +77,12 @@
 ├── HARNESS.md
 ├── README.md
 ├── docs/
-└── src/
-    └── <按你的分层画出来>
+└── <单包填 src/；Monorepo 填 apps/ 与 packages/ 并标明单向依赖>
 ```
 
 **约束（违反即驳回）：**
 
-- <分层单向依赖约束，例如 `modules/` 禁止 `import '<重依赖>'`>
+- <分层或包间单向依赖约束，例如共享包禁止反向依赖应用包，跨包只走公开导出入口>
 - <哪一层不准依赖哪一层>
 
 ## 3. 工程规范
@@ -120,19 +119,19 @@
 跨模块数据结构、消息信封、配置项与依赖白/黑名单不在本文重复维护：
 
 - 数据契约见 [`docs/data-contracts.md`](docs/data-contracts.md)；
-- 依赖与配置见 [`docs/deps-and-configs.md`](docs/deps-and-configs.md)。
+- 依赖与配置见 [`docs/deps-and-configs.md`](docs/deps-and-configs.md)（多包项目按包隔离公开配置与后端敏感环境变量）。
 
-修改这些契约时，必须同步更新调用方、测试和必要 ADR。
+本文与模块契约只写当前生效规则；修改契约时同步更新调用方、测试和必要 ADR，不在正文中堆叠历史推翻过程。
 
 ## 6. 质量门禁
 
-CI 与本地提交前检查按同一顺序执行：
+CI 与本地提交前检查按同一顺序执行（多包项目按影响面执行；修改共享包必须连带验证直接消费它的下游包）：
 
 ```text
 redlines → typecheck → lint → test → build
 ```
 
-任何阶段失败都视为未完成；不得用 `--no-verify` 或跳过脚本绕过门禁。
+远端 CI 待接线或多客户端协作时，同步挂载 `.githooks/`（`pre-commit` + `commit-msg`）。任何阶段失败都视为未完成；规定验证环境不可用时如实报告未运行，不得私搭假环境或用 `--no-verify` 绕过门禁。
 
 完整控制闭环见 [`docs/harness-controls.md`](docs/harness-controls.md)：硬门禁只登记可稳定机械判断的约束；语义与权衡进入 Inferential Review；业务意图与风险由明确责任人验收。
 
@@ -152,22 +151,21 @@ redlines → typecheck → lint → test → build
 - 资源在 `beforeEach` setup、`afterEach` 销毁，验证 mount/unmount 不泄漏。
 - 关键 Behaviour 必须有至少一种独立证据来源；当前实现 agent 新生成的测试不能成为唯一验收证据。
 
-## 8. 红线（共 <N> 条，违反必驳回）
+## 8. 红线（违反必驳回）
 
 > **强制规则**：每条红线**必须**填满「守门命令」列——对应项目实际脚本或配置中的那一行
 > grep / lint / commitlint。**填不出守门命令的不准当红线**，降级到北极星原则或普通规范。
-> 违反不讨论例外，直接 reject。宁少勿滥：10 条真红线 > 30 条没人查的红线。
+> 违反不讨论例外，直接 reject。宁少勿滥：几条真红线胜过几十条没人查的红线。
 
 | # | 红线 | 守门命令（对应项目实际脚本 / 配置） | 谁拦 |
 | --- | --- | --- | --- |
 | R1 | 禁止类型逃逸（`as any` / `as unknown as`） | `check "R1" ... '\bas any\b\|as unknown as'` + eslint `no-explicit-any` | grep + lint |
 | R2 | 不允许同时引入第二套 <UI/状态/网络> 库 | `no-restricted-imports` regex 禁 `<lib-a>\|<lib-b>` | lint |
 | R3 | 已批准入口范围内禁止旧依赖引用 | 项目 AST / 依赖扫描；静态 import 子集用 `no-restricted-imports` 禁 `^<legacy>` | lint / 结构测试 |
-| R4 | 业务层禁止裸 import <重依赖>（必须走封装层） | `no-restricted-imports`（业务目录禁、封装层豁免） | lint |
+| R4 | 业务层禁止裸 import <重依赖>（多包项目共享包禁止反向依赖应用层） | `no-restricted-imports` / `check "R4"` | lint / grep |
 | R5 | 关键模块覆盖率达到项目阈值（不等同逐段新代码必有单测） | CI `pnpm test` + coverage 阈值 | CI |
-| R6 | commit 必走 Conventional Commits | `commitlint` type-enum + 提交范围检查 | commit-msg + CI |
+| R6 | commit 必走 Conventional Commits | `.githooks/commit-msg` + CI `commitlint` | commit-msg + CI |
 | R7 | <项目特有红线，例如「文案必须接 t()」> | `check "R7" ... '<grep 模式>'` | grep |
-| R8 | 源码文件不超过已批准 <N> 行上限（按项目配置例外） | 行数脚本：正向 / 超限 / 排除目录探针 | CI |
 
 > **每加一条红线，先问「谁来查、用什么命令查」。** 答不上来就不是红线。
 > 配套守门实现的位置与运行时机登记在 [`docs/harness-controls.md`](docs/harness-controls.md)，不保留未复制的框架资源链接。
@@ -175,7 +173,7 @@ redlines → typecheck → lint → test → build
 
 ## 9. 决策记录（ADR）
 
-每个重大决定写一篇 ADR，模板见 [`docs/adr/_template.md`](docs/adr/_template.md)，索引见 [`docs/adr/README.md`](docs/adr/README.md)。ADR 正文一经合入只能通过新 ADR（标记 `Supersedes`）修订；不允许直接编辑旧 ADR 正文。ADR 索引可更新状态与交叉引用。Accepted ADR 仅在其决策领域生效；最新日期不能覆盖不相关工程决策或业务规格。
+每个重大决定写一篇 ADR，模板见 [`docs/adr/_template.md`](docs/adr/_template.md)，索引见 [`docs/adr/README.md`](docs/adr/README.md)。ADR 正文一经合入只能通过新 ADR（标记 `Supersedes`）修订；不允许直接编辑旧 ADR 正文。ADR 索引可更新状态与交叉引用；同一领域多次替代后将合并后的现行规则更新回本文或对应模块文档，阶段性 MVP 规格验收后封存不回改。Accepted ADR 仅在其决策领域生效；最新日期不能覆盖不相关工程决策或业务规格。
 
 ## 10. Harness 控制闭环
 

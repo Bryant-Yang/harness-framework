@@ -95,7 +95,7 @@ Guide → Agent 变更 → Sensor → Self-correction → 再验证
 
 - **grep 闸门**（`scripts/check-redlines.sh`）：最跨语言。「禁止出现 X」类红线一行 grep 搞定，命中即 `exit 1`。
 - **lint 规则**（`no-restricted-imports` regex / `no-explicit-any`）：「禁止 import」「禁止类型逃逸」「单向依赖」编译成 lint error。
-- **commitlint / CI 阈值**：提交格式、覆盖率这类。
+- **本地 Git Hooks + commitlint / CI 阈值**：`templates/enforcement/githooks/` 提供零 Node 依赖的 `commit-msg` 和 `pre-commit`，在远端 CI 待接线前先挡住裸 `update` 提交与红线违规；服务端 CI + branch protection 仍是防 `--no-verify` 的最终兜底。
 
 最后由 **CI + branch protection** 兜底：闸门不全绿，**agent 想合也合不进**。这是启用的阻断红线可执行的基础；Legacy 对已批准 baseline 只拦新增违规。
 
@@ -126,7 +126,7 @@ Guide → Agent 变更 → Sensor → Self-correction → 再验证
 
 - **用例编号** `UC-<模块>-<序号>`：PR 描述里引用编号，可追溯。
 - **固定基础模板**（角色/触发、前置、数据契约、主流程、异常分支、涉及消息、验收）：强制把「异常分支」「可测验收」写出来，而不是只写 happy path。关键 Behaviour 再追加独立证据来源与人工验收边界。
-- **阶段一览**：用例挂到里程碑，避免无序开发。
+- **阶段一览**：用例挂到里程碑，避免无序开发。单次 MVP / 阶段范围文档在验收后封存，后续演进只更新现行 `SPEC.md` 与新 ADR，不再回头给历史阶段文档打补丁。
 
 **裁剪**：纯工程库/工具可以砍掉 SPEC，只留 HARNESS。有真实业务方的产品必留。
 
@@ -161,6 +161,7 @@ agent 进场第一动作就是「在这张表里定位我属于哪一行」。�
 - **不可变**：ADR 合入后只能用新 ADR（标 `Supersedes`）修订，不准编辑旧的。历史是档案，不是草稿。
 - **必含回滚条件**：什么信号出现时该推翻这个决定。
 - **何时写有明确触发**：引入/剔除依赖、改跨模块约定、调性能预算、做红线例外、「未来 6 个月有人会问为啥」。
+- **不拿 ADR 链当现行文档读**：ADR 记录当时的取舍过程；当同一领域连续被多篇新 ADR 替代时，把合并后的现行规则收口回 `HARNESS.md` 或模块文档，不在日常入口堆砌一串 ADR 编号；用 `scripts/audit-project.py` 防重号与漏索引。
 
 **裁剪**：有重大决策时采用 ADR；小工具无需空档案。Accepted 历史不变，当前 HARNESS 必须更新；替代关系只在明确决策领域生效。
 

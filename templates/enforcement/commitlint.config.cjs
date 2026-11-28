@@ -4,7 +4,7 @@ module.exports = {
   plugins: [{
     rules: {
       'subject-ending': ({ subject }) => [
-        !subject || !/\p{P}$/u.test(subject),
+        !subject || !/[.!?。！？；;，,、：:]$/u.test(subject),
         'subject must not end with punctuation',
       ],
     },
@@ -18,7 +18,9 @@ module.exports = {
     'subject-max-length': [2, 'always', 72],
     'subject-ending': [2, 'always'],
     'header-max-length': [2, 'always', 120],
+    'body-leading-blank': [2, 'always'],
     'body-max-line-length': [2, 'always', 100],
+    'footer-leading-blank': [2, 'always'],
     'footer-max-line-length': [0],
     // 'scope-enum': [2, 'always', ['<module-one>', '<module-two>']],
   },

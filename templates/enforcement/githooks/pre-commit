@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Fast local deterministic gate before commit; server CI remains final backstop.
+# Exit: 0 PASS, 1 violation, 2 configuration / scanner error.
+set -uo pipefail
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+  echo 'ERROR [pre-commit]: unable to resolve git top-level directory' >&2
+  exit 2
+}
+cd "$ROOT" || exit 2
+
+if [ ! -f "$ROOT/scripts/check-redlines.sh" ]; then
+  echo 'ERROR [pre-commit]: missing scripts/check-redlines.sh (remove .githooks/pre-commit if lexical redlines are unused)' >&2
+  exit 2
+fi
+
+bash "$ROOT/scripts/check-redlines.sh"
+status=$?
+if [ "$status" -ne 0 ]; then
+  echo 'pre-commit blocked: fix violation or scanner error per HARNESS.md §8 (do not use --no-verify)' >&2
+  exit "$status"
+fi
+exit 0

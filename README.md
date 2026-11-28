@@ -1,4 +1,4 @@
-# Harness Framework 2.4.0 —— 「文档即契约」到「可学习控制闭环」
+# Harness Framework 2.5.0 —— 「文档即契约」到「可学习控制闭环」
 
 > 作者：Bryant Yang
 >
@@ -49,6 +49,12 @@ Guide 预先引导 → Agent 变更 → Sensor 检测 → Agent 自我修正
 - 普通修复补旧实现目标失败 / 新实现通过的证明；普通任务的验证和 review 绑定代码及相关输入版本，相关变更后复验，环境覆盖按风险记录。
 - 自检实际渲染完整 product 模板和裁剪组合；修复契约 HTML 标记被当成占位符，以及 HARNESS 对未复制 `enforcement/` 资源的悬空引用。结构通过仍不证明语义或模型收益。
 
+2.5 面向长周期演进与 Monorepo 补齐几项直接、零重度机制的改进：
+
+- **现行文档减负与阶段封存**：`HARNESS.md` 与模块 Owner Doc 只写当前生效规则，不抄写跨多篇 ADR 的推翻过程；MVP / 阶段规格验收后封存，不再回头打补丁；改进优先落代码结构、类型或静态门禁，锁死且历史债清零后删掉文档里的重复叮嘱。
+- **Monorepo 子包入口与跨包影响面**：根 `AGENTS.md` 管全局边界，子包 `packages/<pkg>/AGENTS.md` 按需只写本包命令与局部约束（由实例化检查自动校验闭合）；改共享包必须连带验证下游消费包。
+- **存量体检、基线收紧与本地钩子**：新增 `scripts/audit-project.py` 检查已接入项目的版本落后、`|| true` 假绿脚本、红线编号失步与 ADR 重号/漏索引；`check-baseline.py` 增加 `tighten` 单向收紧旧债；`templates/enforcement/githooks/` 提供零 Node 依赖的本地 `pre-commit` 与 `commit-msg`，补上远端 CI 待接线前的空窗。
+
 已有项目按影响吸收到 workflow，不新增必读全集、日常台账或固定全量测试；minimal 仍只有四份必要模板。
 
 11 个可复用机制（详见 [`METHODOLOGY.md`](METHODOLOGY.md)）：
@@ -82,9 +88,9 @@ Guide 预先引导 → Agent 变更 → Sensor 检测 → Agent 自我修正
 | **Windsurf / Amp / Devin / Zed / Aider / Jules / Junie 等** | `AGENTS.md` | ✅ 原生 | 真契约,无需额外 |
 | **Google 反重力 Antigravity** | `GEMINI.md`（最高）→ `AGENTS.md` → `.agent/rules/` | ✅ 原生（低优先级） | 放 `GEMINI.md` 薄指针,避免被空覆盖 |
 | **Gemini CLI** | `GEMINI.md` | ❌ | **必须** `GEMINI.md` 指针（`@AGENTS.md` 导入） |
-| **Claude Code** | `CLAUDE.md` | ❌（pending） | **必须** `CLAUDE.md` 指针（`@AGENTS.md` 导入） |
+| **Claude Code** | `CLAUDE.md` / `AGENTS.md` | ✅（存在 `CLAUDE.md` 时优先读它） | 放 `CLAUDE.md` 薄指针（`@AGENTS.md` 导入），避免被局部文件遮蔽 |
 
-> 原则:**指针只指,不写规则**。任何指针文件里出现实质规则,就是漂移的开始——搬回对应 Owner Doc，由 `AGENTS.md` 路由。
+> 原则:**指针只指,不写规则**。任何指针文件里出现实质规则,就是漂移的开始——搬回对应 Owner Doc，由 `AGENTS.md` 路由。Monorepo 可在 `apps/<app>/AGENTS.md` 或 `packages/<pkg>/AGENTS.md` 放子包局部命令与边界，但绝不重复抄写根 `AGENTS.md` 的通用规则。
 > 数据来源:[agents.md 开放标准](https://agents.md/)、Antigravity 官方文档(v1.20.3 起读 AGENTS.md)。各家支持随版本变化,落地前核对当时文档。
 
 ---
@@ -103,7 +109,8 @@ harness-framework/
 ├── LICENSE                            # MIT
 ├── SKILL.md                           # 标准 skill 根入口；npx 安装时携带本仓完整资源
 ├── .github/workflows/check-framework.yml # 本仓自证 CI，执行隔离探针与锁定 TS / commitlint
-├── scripts/check-framework.sh         # 结构、锚点、实例化、baseline、回放与安装探针入口
+├── scripts/check-framework.sh         # 结构、锚点、实例化、体检、baseline、回放与安装探针入口
+├── scripts/audit-project.py           # 已接入项目的版本落后、假绿扫描器、红线对齐与 ADR 索引体检
 ├── scripts/sync-skill.sh             # 仓库维护者本地组装、同步 skill 的兼容脚本
 └── templates/                         # 拷过去即可（带 <占位符> 的填空，指针文件直接用）
     ├── AGENTS.template.md              # ← 唯一项目入口（机制 1）
@@ -114,9 +121,11 @@ harness-framework/
     ├── HARNESS.template.md
     ├── PROJECT-README.template.md
     ├── enforcement/                    # ← 红线的牙齿（机制 2.5）
-    │   ├── README.md                   #   接线 + 黄金判据 + 跨语言抽象
+    │   ├── README.md                   #   接线 + 黄金判据 + 本地钩子 + 跨语言抽象
+    │   ├── githooks/                   #   【零 Node】pre-commit 跑红线 + commit-msg 验提交格式
     │   ├── scripts/check-redlines.sh   #   【语言无关】grep 闸门，改后缀即跨语言
-    │   ├── commitlint.config.cjs       #   【语言无关】
+    │   ├── scripts/install-githooks.sh #   安全挂载 core.hooksPath=.githooks
+    │   ├── commitlint.config.cjs       #   【语言无关】CI 范围校验配置
     │   ├── ci.yml                      #   骨架：redlines→typecheck→lint→test→build
     │   ├── ts/eslint.config.skeleton.ts   #   JS/TS：no-restricted-imports
     │   ├── java/ArchUnitRedlinesTest.java #   Java：ArchUnit 分层/禁依赖

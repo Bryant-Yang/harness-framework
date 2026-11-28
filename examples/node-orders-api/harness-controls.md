@@ -35,13 +35,17 @@
 ## Legacy baseline（R2）
 
 ```bash
-# 接入日生成一次并纳入版本控制
-{ rg -n '@acme/monolith' src || true; } | sed -E 's/^([^:]+):[0-9]+:/\1:/' | sort > docs/baselines/R2-legacy-monolith.txt
+# 接入日生成一次并纳入版本控制（扫描器错误返回 2 直接阻断，不使用 || true 吞错）
+python3 ../../scripts/check-baseline.py capture docs/baselines/R2-legacy-monolith.txt -- \
+  rg -n --no-heading --color never '@acme/monolith' src
 
-# CI 重新生成当前命中；显式检查相对基线的新增引用
-{ rg -n '@acme/monolith' src || true; } | sed -E 's/^([^:]+):[0-9]+:/\1:/' | sort > /tmp/R2-current.txt
-new_hits="$(comm -13 docs/baselines/R2-legacy-monolith.txt /tmp/R2-current.txt)"
-[ -z "$new_hits" ] || { printf 'R2 新增旧单体引用：\n%s\n' "$new_hits"; exit 1; }
+# CI 检查相对已批准基线的新增引用（保留同文件重复命中计数）
+python3 ../../scripts/check-baseline.py check docs/baselines/R2-legacy-monolith.txt -- \
+  rg -n --no-heading --color never '@acme/monolith' src
+
+# 清理一批旧单体引用后单向收紧基线
+python3 ../../scripts/check-baseline.py tighten docs/baselines/R2-legacy-monolith.txt -- \
+  rg -n --no-heading --color never '@acme/monolith' src
 ```
 
 ## Context Routing Sensor

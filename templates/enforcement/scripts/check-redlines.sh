@@ -67,5 +67,6 @@ finish() {
 }
 
 # Enable project checks here; an unconfigured template intentionally exits 2.
-# check "R1" "legacy dependency must use the approved replacement" "legacy-lib" src
+# Include both what failed and where to fix it in the message string.
+# check "R1" "legacy-lib is forbidden; use src/wrappers/new-lib (HARNESS.md §8)" "legacy-lib" src
 finish

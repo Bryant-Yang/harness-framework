@@ -60,7 +60,7 @@
    从真实风险提炼必要的可机械检查红线，不设最低条数，并登记到 HARNESS §8；没有此类风险时明确不适用。
 
 5. Enforcement Wiring
-   为每条红线接 grep / lint / commitlint / CI 守门。
+   为每条红线接 grep / lint / commitlint / CI 守门；远端 CI 待接线或多客户端提交时，同步用 `install-githooks.sh` 挂载本地 `.githooks`，并将未完成的服务端保护列为外部待办。
 
 6. Negative Verification + Self-correction
    故意写一条违规探针，确认守门失败且反馈足以指导修复；删除探针，再确认守门通过。
@@ -155,6 +155,8 @@ grep / 静态 import lint 只覆盖有限文本或语法子集。声明更强保
 | Context Routing | workflow / AGENTS 的层级、Owner Doc 优先级与 Probe；只同步受影响场景 | 场景命中 + 路径 / 边界 + Closure Evidence 路由 smoke | 全量加载所有文档或新建重型路由服务 |
 | Experience Candidate | Evidence Packet、分类、适用 / 不适用、触发与正反例、Owner、版本 / 回滚 | 原失败回放 + 反例 / 非适用例 + 路由 smoke + 独立评测 | 自动覆盖正式 Skill / Guide / Sensor / Gate |
 | Runner Consumption（仅存在时） | runner 输入 / 输出、权限、预算、人工批准、停止条件与 Closure Evidence | 最小执行 / 恢复 smoke + 外部副作用审计 | 为不存在的 runner 建空配置，或让 runner 拥有项目事实 / 弱化门禁 |
+| ADR 收口 / 阶段规格封存 | 新建 ADR 并登记 `docs/adr/README.md`；将合并后的现行规则更新回对应 Owner Doc；已验收的 MVP / 阶段规格封存不回改 | `scripts/audit-project.py`（检查重号、漏索引与状态矛盾） | 编辑已合入旧 ADR 正文，或在多份文档重复抄写历史推翻过程 |
+| 框架升级 / 存量体检 | 修复旧版 `|| true` 假绿脚本、对齐 `HARNESS §8` 与 `check-redlines.sh` 编号、按需补 `.githooks`、更新版本戳并保留本地事实 | `scripts/audit-project.py` + 受影响门禁的正负探针 | 用上游模板覆盖项目既有业务事实与本地决策 |
 
 框架上游升级继续使用 `docs/harness-controls.md` 中记录的版本、本地差异和人工审查策略；不另建维护日志。维护完成时只报告本次变更对象、同步面、最小复验和明确跳过的无关步骤。
 
@@ -245,9 +247,11 @@ grep / 静态 import lint 只覆盖有限文本或语法子集。声明更强保
    - 仅当检测到 Codex Goal、Mission Driver 或其他 runner 时，补 Runner Consumption Contract；否则不建空配置
 ```
 
-## 实例化检查
+## 实例化检查与存量体检
 
-标准路径组合运行 `python3 <framework>/scripts/validate-instantiation.py <project-root> --profile minimal`；业务产品用 `--profile product`，旧项目可追加 `--legacy`。若保留已有 Owner Doc 路径，用 `--owner direction=路径`、`--owner workflow=路径`、`--owner controls=路径`、`--owner behaviour=路径` 绑定实际事实源。检查只证明文档结构与引用闭合，不替代项目 Sensors、路由语义或人工验收。
+标准路径组合运行 `python3 <framework>/scripts/validate-instantiation.py <project-root> --profile minimal`；业务产品用 `--profile product`，旧项目可追加 `--legacy`。若保留已有 Owner Doc 路径，用 `--owner direction=路径`、`--owner workflow=路径`、`--owner controls=路径`、`--owner behaviour=路径` 绑定实际事实源；Monorepo 子目录下的 `AGENTS.md` 会一并校验。
+
+已接入项目维护或升级框架时，运行 `python3 <framework>/scripts/audit-project.py <project-root> --profile <minimal|product>`（升级前盘点可加 `--allow-version-lag`），统一检查文档闭合、框架版本落后、旧版 `|| true` 假绿扫描器、`HARNESS §8` 与 `check-redlines.sh` 编号对齐，以及 `docs/adr/` 重号、漏索引与状态矛盾。检查只证明结构与确定性卫生项，不替代项目 Sensors、路由语义或人工验收。
 
 ## AI 输出格式
 
@@ -294,7 +298,7 @@ Runner Consumption（仅实际存在 runner 时输出）：
 - <修改文件>
 
 维护范围：
-- 变更对象：<Redline / Guide / Sensor / Behaviour / AI-facing 资产 / Context Routing / Experience Candidate / Runner Consumption>
+- 变更对象：<Redline / Guide / Sensor / Behaviour / AI-facing 资产 / Context Routing / Experience Candidate / Runner Consumption / ADR 收口 / 框架升级>
 - 同步面：<本次实际同步的事实源、引用与控制>
 - 最小复验：<实际执行的命令 / review 证据 / 人工确认>
 - 证据对象：<commit；未提交时为 base + 可追溯 diff / 快照；相关输入与环境>
