@@ -17,11 +17,11 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | **新增 / 修改业务功能（用例级）** | [`SPEC.md`](SPEC.md) 对应用例 + 数据契约 | R<单一职责> R<命名> R<状态机> R<i18n> | 实现 + 单测 + 必要时新增用例编号 | 用例验收通过 + 关联里程碑 DoD 勾选 |
 | 2 | **改动 <核心封装层> / 共享包** | [`../HARNESS.md`](../HARNESS.md) §4.x | R<反应性> R<禁止裸 import> R<资源清理> | `src/<封装层>/**` 或 `packages/*`，不反向依赖应用层 | mount/unmount 不泄漏 + 下游消费包 typecheck 与契约测试全绿 |
-| 3 | **新增 / 改动 UI 组件** | [`../HARNESS.md`](../HARNESS.md) §4.x UI 段 | R<禁多 UI 库> R<UI 不耦合重依赖> R<文案接 t()> | `src/ui/<组件>/` | 无新增 UI 依赖，主题可切，a11y 焦点可见，真实渲染页面无新增报错 |
+| 3 | **新增 / 改动 UI 组件** | [`../HARNESS.md`](../HARNESS.md) §4.x UI 段 | R<禁多 UI 库> R<UI 不耦合重依赖> R<文案接 t()> | `src/ui/<组件>/` | 无新增 UI 依赖，主题可切，a11y 焦点可见，涉及异步数据时加载/空/错/成功四态齐备且真实渲染页面无新增报错 |
 | 4 | **对接外部 / 改通信契约** | 通信契约文档 + 对应 spec | R<消息走统一信封> R<origin 白名单> | `src/<通信层>/` + 类型 + 双向映射 | 新增动作同步契约文档 + ADR + 单测 |
 | 5 | **加 / 改 / 删依赖** | [`deps-and-configs.md`](deps-and-configs.md) + [`adr/README.md`](adr/README.md) | R<禁旧依赖复活> R<禁第二套库> | `package.json`（lockfile 同步）+ 新 ADR | `install --frozen-lockfile` 无漂移 + ADR Accepted |
 | 6 | **写一篇 ADR** | [`adr/_template.md`](adr/_template.md) | 「决策被推翻时新建而非编辑旧 ADR 正文」 | `docs/adr/NNNN-<kebab>.md` + 同步索引 | 评审通过、状态 Accepted、HARNESS 交叉引用 |
-| 7 | **PR 评审** | 改动涉及的 spec / 子系统 Owner Doc + [`../HARNESS.md`](../HARNESS.md) §8 启用红线 | 适用红线 | 触发条件与前后行为 + 实现 / 验收证据 | §5 适用检查 + 审阅版本明确 |
+| 7 | **PR 评审** | 先看 `git diff --stat` + 改动涉及的 spec / 子系统 Owner Doc + [`../HARNESS.md`](../HARNESS.md) §8 启用红线 | 适用红线 | 触发条件与前后行为 + 实现 / 验收证据 | §5 适用检查、无无关格式化/重构夹带且审阅版本明确 |
 | 8 | **业务填一张决议卡** | [`SPEC.md`](SPEC.md) 决议卡正文 | （业务侧无工程红线） | 在 SPEC 卡片中签名，工程同步 [`decisions/README.md`](decisions/README.md) | 状态 ⏳ → ✅ 后对应里程碑解锁 |
 | 9 | **修复行为回归** | 报告的真实输入 + 实际运行路径的 Owner Doc | 适用红线 | 修复 + 可区分旧 / 新实现的检查 | 目标行为修复前失败、修复后通过；邻近情形不退化，限制明示 |
 
@@ -69,7 +69,7 @@ Routing Probe（可由 agent 自检，不新增用户动作）：场景是否命
 
 按当前任务核对适用项；不适用项说明理由：
 
-1. 涉及业务时，实际用例 / 公开行为验收证据可达吗？
+1. 涉及业务时，实际用例 / 公开行为验收条目已逐条对照、断言能证伪规则，且未覆盖项已如实标明未验证吗？
 2. 已设里程碑的相关 DoD 达成了吗？
 3. 启用的阻断红线通过，已批准历史 baseline 无新增违规吗？
 4. CI 全绿了吗？

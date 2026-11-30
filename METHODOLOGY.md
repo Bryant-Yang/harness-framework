@@ -95,7 +95,7 @@ Guide → Agent 变更 → Sensor → Self-correction → 再验证
 
 - **grep 闸门**（`scripts/check-redlines.sh`）：最跨语言。「禁止出现 X」类红线一行 grep 搞定，命中即 `exit 1`。
 - **lint 规则**（`no-restricted-imports` regex / `no-explicit-any`）：「禁止 import」「禁止类型逃逸」「单向依赖」编译成 lint error。
-- **本地 Git Hooks + commitlint / CI 阈值**：`templates/enforcement/githooks/` 提供零 Node 依赖的 `commit-msg` 和 `pre-commit`，在远端 CI 待接线前先挡住裸 `update` 提交与红线违规；服务端 CI + branch protection 仍是防 `--no-verify` 的最终兜底。
+- **本地 Git Hooks + commitlint / CI 阈值**：`templates/enforcement/githooks/` 提供零 Node 依赖的 `commit-msg` 和 `pre-commit`，在远端 CI 尚未接线前先挡住不规范提交与红线违规；服务端 CI + branch protection 仍是防 `--no-verify` 的最终兜底。
 
 最后由 **CI + branch protection** 兜底：闸门不全绿，**agent 想合也合不进**。这是启用的阻断红线可执行的基础；Legacy 对已批准 baseline 只拦新增违规。
 

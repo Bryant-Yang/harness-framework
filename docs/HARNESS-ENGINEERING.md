@@ -5,7 +5,7 @@
 <!-- harness:experience-promotion=candidate-first -->
 <!-- harness:runner-consumption=optional -->
 
-> Harness Framework 2.5.0 将 Birgitta Böckeler 在 Martin Fowler 网站发表的
+> Harness Framework 2.5.1 将 Birgitta Böckeler 在 Martin Fowler 网站发表的
 > [Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html)
 > 中提出的控制系统视角，落成一套轻量、可实例化的工程契约方法。
 >
@@ -161,7 +161,7 @@ Structure + Tech Stack + Guides + Sensors → Harness Template → Project Insta
 - Sensor 从不触发，既可能代表高质量，也可能代表检测失效；必须用负向探针校准。
 - 指标会产生 Goodhart 风险，门禁通过不等于系统更好。
 - 模板实例会与上游漂移，必须记录版本并走人工审查的升级协议；维护或升级时可用 `scripts/audit-project.py` 检查版本落后、`|| true` 假绿门禁、红线编号对齐和 ADR 索引遗漏。
-- 已经被类型、接口或阻断门禁全仓挡死且历史债清零的规则，顺手从常驻文档正文删掉重复叮嘱，只留门禁表项。
+- 已被接口、类型或阻断门禁全仓挡死且清零旧债的规则，顺手从常驻文档删掉重复叮嘱，只留门禁表项。
 - 已接入项目修改 Harness 时按影响范围同步唯一事实源、引用与配套控制，并最小复验；不重跑完整实例化，也不触碰无关控制。
 - 高影响 harness 变更提供失败样例和影响面，核对对应授权；已有明确维护授权不重复求批准。
 - Harness 的目标不是消灭人，而是把人的注意力留给业务意图、例外、风险和责任判断。
@@ -181,7 +181,7 @@ Structure + Tech Stack + Guides + Sensors → Harness Template → Project Insta
 → 发布、观察、回滚
 ```
 
-项目事实进入 SPEC / ADR，复用工作方法才进入 Candidate Skill；机械可拒模式进入 Gate，语义漏检进入 Sensor，重试 / 状态 / 幂等问题进入普通代码。优先按从硬到软选落点：改接口/结构消除错法 → 类型/Schema 锁死 → 阻断 Gate（配 baseline） → 测试/Sensor → 文档提醒排最后。Candidate 至少携带来源证据、适用 / 不适用范围、触发条件、正反例、目标输出、Owner、版本和回滚条件；单项目经验在至少两个独立仓库验证前不升入个人全局技能。
+项目事实进入 SPEC / ADR，复用工作方法才进入 Candidate Skill；机械可拒模式进入 Gate，语义漏检进入 Sensor，重试 / 状态 / 幂等问题进入普通代码。落点总体从硬到软（接口 / 类型 / 门禁优先于文档提醒），Candidate 至少携带来源证据、适用 / 不适用范围、触发条件、正反例、目标输出、Owner、版本和回滚条件。
 
 首个普通失败引用既有任务 / PR 的类别与证据，不新增日常日志。重复按同根因的独立事件计算。达到触发条件后才建立薄索引和主题条目，使用稳定 ID 与 candidate → evaluated → active → retired 状态；按场景召回并只在一个正式事实源维护规则。自主候选须评测及对应授权；已明确维护授权直接实现并验证。Skill 用同条件有 / 无 Skill 评测，确定性 Gate 回放不代表模型收益。失效或成本过高时退役并保留替代关系。完整方法及真实回放见 [经验学习协议](experience-learning.md)。
 

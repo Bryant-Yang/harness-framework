@@ -60,7 +60,7 @@
    从真实风险提炼必要的可机械检查红线，不设最低条数，并登记到 HARNESS §8；没有此类风险时明确不适用。
 
 5. Enforcement Wiring
-   为每条红线接 grep / lint / commitlint / CI 守门；远端 CI 待接线或多客户端提交时，同步用 `install-githooks.sh` 挂载本地 `.githooks`，并将未完成的服务端保护列为外部待办。
+   为每条红线接 grep / lint / commitlint / CI 守门；远端 CI 尚未接线或多客户端提交时，同步用 `install-githooks.sh` 挂载本地 `.githooks`，并将未完成的服务端保护列为外部待办。
 
 6. Negative Verification + Self-correction
    故意写一条违规探针，确认守门失败且反馈足以指导修复；删除探针，再确认守门通过。

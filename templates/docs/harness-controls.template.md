@@ -7,7 +7,7 @@
 <!-- harness:experience-promotion=candidate-first -->
 <!-- harness:runner-consumption=optional -->
 
-> Framework version：2.5.0　项目实例版本：<YYYY-MM-DD / commit>
+> Framework version：2.5.1　项目实例版本：<YYYY-MM-DD / commit>
 >
 > 本文把重要目标映射为 Guide、Sensor / 人工确认、失败处置和责任人。它不替代 `HARNESS.md`、`SPEC.md`
 > 或具体工具配置，只负责证明控制闭环是否完整。
@@ -66,15 +66,15 @@
 >
 首次普通事件在既有任务 / PR 留下 failure category 和证据链接；同根因的独立事件才计重复，重试不增加事件数。达到触发条件后才建薄索引和主题条目，记录稳定 ID、candidate / evaluated / active / retired 状态、正式事实源、授权、复查 / 回滚。按场景召回，candidate 仅供维护评测，retired 默认不载入。Skill 必须比较同条件有 / 无 Skill 的成功率、误触发、修复轮数与成本，Gate 回放不代表模型收益。规则只在一个事实源维护，条目保存证据与链接；无收益或失效时退役。框架方法详见 `docs/experience-learning.md`，实例化时按项目事实吸收，不保留指向未复制框架文件的引用。
 
-> 分类落点（按从硬到软优先选择）：改接口/结构消除 → 类型/Schema → Gate（配 baseline） → 测试/Sensor → Candidate Skill 或项目事实（SPEC / ADR），常驻文档提醒排最后；全仓锁死且清零后删掉文档重复叮嘱。一次性信息 → task note / memory。Agent 不得自动覆盖正式 Skill 或契约。用户已明确授权维护该对象时直接修改并验证，记录现有授权，不重复审批。
+> 分类落点优先从硬到软：结构 / 接口 → 类型 / Schema → Gate（配 baseline） → 测试 / Sensor → Candidate Skill 或项目事实，常驻文档提醒排最后；全仓锁死且清零后删掉文档重复叮嘱。一次性信息放 task note / memory。Agent 不得自动覆盖正式 Skill 或契约；已有明确维护授权时直接修改并验证，不重复审批。
 
 ## 8. Runner Consumption Contract（仅检测到 runner 时实例化）
 
-> 没有 Codex Goal、Mission Driver 或外部 runner 时删除本节，不创建空配置。存在时记录：目标 / 范围 / 非目标、Guides、Sensors、Closure Evidence、权限 / 人工批准、预算与停止条件；runner 返回状态、证据、失败 Sensor、下一动作、外部副作用与审计记录，并将运行中的可逆默认选择与暂停阻塞项落盘留痕（实质契约或权限缺口必须停等人工，严禁超时自动代签）。runner 不拥有项目事实，不得弱化门禁。证据版本按 [workflow 的通用要求](workflow.md#52-证据与审阅版本)，相关变更后重验受影响部分；外部操作超时且结果未知时先查询实际状态或幂等键，不盲目重复副作用。
+> 没有 Codex Goal、Mission Driver 或外部 runner 时删除本节，不创建空配置。存在时记录：目标 / 范围 / 非目标、Guides、Sensors、Closure Evidence、权限 / 人工批准、预算与停止条件；runner 返回状态、证据、失败 Sensor、下一动作、外部副作用与审计记录，并将运行中的可逆默认选择与暂停阻塞项落盘留痕（遇实质契约或权限缺口必须停等人工，不得自动代决）。runner 不拥有项目事实，不得弱化门禁。证据版本按 [workflow 的通用要求](workflow.md#52-证据与审阅版本)，相关变更后重验受影响部分；外部操作超时且结果未知时先查询实际状态或幂等键，不盲目重复副作用。
 
 ## 9. Baseline 与模板升级
 
 - **Legacy baseline**：<已批准基线文件 / 采集命令 / 只拦新增的比较命令>。扫描器只将 exit 1 解释为无命中，exit 2+ 阻断；不得用 `|| true` 吞错。框架提供 `scripts/check-baseline.py capture <baseline> -- rg -n --no-heading --color never '<模式>' src`、`check <baseline> -- <同一扫描命令>` 与清理旧债后的 `tighten <baseline> -- <同一扫描命令>`；项目可复制该脚本或复用现有等价工具。按文件与内容保留重复计数，忽略行号移动；同一文件新增同样命中仍拦截。baseline 不可静默扩大，扫描输入 / 匹配策略变化须重新审查。此文本 Gate 不证明 AST / 语义覆盖。
-- **模板来源**：Harness Framework `2.5.0`，来源 commit `<sha>`。
+- **模板来源**：Harness Framework `2.5.1`，来源 commit `<sha>`。
 - **本地差异**：<哪些是项目事实，升级时不得自动覆盖>。
 - **升级策略**：升级前后从框架仓库或已安装 Skill 运行 `audit-project.py` 对照上游 diff，区分 bug fix / optional control / breaking policy，再人工合并并重跑负向验证。

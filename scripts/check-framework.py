@@ -21,7 +21,7 @@ def main():
     parser.add_argument('--with-toolchains', action='store_true')
     args = parser.parse_args()
     version = (ROOT / 'VERSION').read_text().strip()
-    require(version == '2.5.0', f'unexpected version: {version}')
+    require(version == '2.5.1', f'unexpected version: {version}')
     for name in (
         'README.md',
         'docs/HARNESS-ENGINEERING.md',

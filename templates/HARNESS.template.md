@@ -1,6 +1,6 @@
 # <PROJECT> 工程契约（HARNESS）
 
-> 作者：<AUTHOR>　最近更新：<YYYY-MM-DD>　Harness Framework：2.5.0（来源 commit：<sha>）
+> 作者：<AUTHOR>　最近更新：<YYYY-MM-DD>　Harness Framework：2.5.1（来源 commit：<sha>）
 >
 > 这是 **工程侧的契约文档**：北极星原则、技术栈、目录结构、红线、决策入口。配套 [`docs/SPEC.md`](docs/SPEC.md)（业务规格）与 [`docs/workflow.md`](docs/workflow.md)（按场景的工作流）。
 >
@@ -119,7 +119,7 @@
 跨模块数据结构、消息信封、配置项与依赖白/黑名单不在本文重复维护：
 
 - 数据契约见 [`docs/data-contracts.md`](docs/data-contracts.md)；
-- 依赖与配置见 [`docs/deps-and-configs.md`](docs/deps-and-configs.md)（多包项目按包隔离公开配置与后端敏感环境变量）。
+- 依赖与配置见 [`docs/deps-and-configs.md`](docs/deps-and-configs.md)（多包项目按包隔离公开配置与敏感配置，不共用同一环境变量文件）。
 
 本文与模块契约只写当前生效规则；修改契约时同步更新调用方、测试和必要 ADR，不在正文中堆叠历史推翻过程。
 
@@ -131,7 +131,7 @@ CI 与本地提交前检查按同一顺序执行（多包项目按影响面执�
 redlines → typecheck → lint → test → build
 ```
 
-远端 CI 待接线或多客户端协作时，同步挂载 `.githooks/`（`pre-commit` + `commit-msg`）。任何阶段失败都视为未完成；规定验证环境不可用时如实报告未运行，不得私搭假环境或用 `--no-verify` 绕过门禁。
+远端 CI 尚未接线或多客户端协作时，同步挂载 `.githooks/`（`pre-commit` + `commit-msg`）。任何阶段失败都视为未完成；规定验证环境不可用时如实报告未运行，不得私搭假环境或用 `--no-verify` 绕过门禁。
 
 完整控制闭环见 [`docs/harness-controls.md`](docs/harness-controls.md)：硬门禁只登记可稳定机械判断的约束；语义与权衡进入 Inferential Review；业务意图与风险由明确责任人验收。
 
@@ -149,6 +149,10 @@ redlines → typecheck → lint → test → build
 - <环境陷阱，例如「不允许用 jsdom 测 WebGL，会假性绿」>
 - 测试不允许从公网拉数据；走本地 fixtures。
 - 资源在 `beforeEach` setup、`afterEach` 销毁，验证 mount/unmount 不泄漏。
+- 偶发失败（flaky）按失败查根因，禁止靠调大 retries 或 skip 掩盖，“重跑一次过了”不算通过。
+- 异步与页面测试禁止硬等待（`sleep` / `waitForTimeout`），只等待明确的状态或元素条件。
+- 涉及时钟、时区或本地日期的逻辑显式注入时钟 / 时区，不依赖运行环境的隐式默认时区或 UTC 截断。
+- 共享数据 / 状态下的测试只断言本用例自身的副作用（如记录存在、消失或相对顺序），不依赖全局计数。
 - 关键 Behaviour 必须有至少一种独立证据来源；当前实现 agent 新生成的测试不能成为唯一验收证据。
 
 ## 8. 红线（违反必驳回）

@@ -58,7 +58,7 @@ Gemini CLI / Antigravity → `GEMINI.md`，内容只有一行 `@AGENTS.md` 导�
 
 - `AGENTS.md` 与 workflow 场景是稳定入口；在平台规则与用户当前指令之下，项目事实 / Owner Doc > Skills > memory / 建议性上下文。
 - 开工时只加载 always-on、命中场景的 task-loaded，以及当前动作所需的 phase-loaded 文档；用路径 / 场景 / 证据锚点 Probe 检查漏载。
-- 单次普通失败只修当前任务。重复至少两次，或一次高严重度逃逸，形成 Evidence Packet 并按从硬到软优先落点：结构 / 接口消除 → 类型 / Schema → 机械 Gate（配 baseline） → 测试 / 语义 Sensor → 常驻文档排最后。机械门禁全仓生效且历史债清零后，删掉文档中重复的文字叮嘱。单项目经验在至少两个独立仓库验证前不升入全局技能。
+- 单次普通失败只修当前任务；重复至少两次或一次高严重度逃逸，才按 `docs/experience-learning.md` 形成 Evidence Packet，优先下沉到结构、类型或机械 Gate（而非堆常驻文档），锁死清零后删重复叮嘱，跨仓库验证前不升入全局技能。
 - 在普通业务任务中自行发现的经验先成为 Candidate，不自动修改正式 Skill 或项目契约。用户明确要求维护这些文件时，按已授权范围直接修改、验证并保留回滚，不把 Candidate 流程变成重复批准。改变共享契约或发布范围仍需相应 Owner 授权；正式经验晋级保留原失败回放、反例和路由验证。
 - 达到经验触发条件后，用薄索引和主题条目按任务召回；稳定 ID 与 candidate / evaluated / active / retired 状态保留历史。正式规则只在一个事实源维护，Skill 效果用同条件有 / 无 Skill 评测，失效经验退役。
 - 只有检测到 runner 时才补 Consumption Contract：输入目标、范围、Guides、Sensors、关闭证据、权限和停止条件；输出状态、证据、失败 Sensor 与外部副作用。runner 不拥有项目事实，也不得降低门禁。

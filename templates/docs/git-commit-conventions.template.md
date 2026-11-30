@@ -58,7 +58,7 @@ footer：可选，BREAKING CHANGE / Closes #N / Refs #N / Co-Authored-By
 | `<层/模块名>` | `src/<...>/**` |
 | … | … |
 
-> 按你的目录或 Monorepo 子包（如 `front` / `backend` / `domain` / `@acme/orders`）填。scope 应与 HARNESS 目录树/包划分一致。
+> 按你的目录或 Monorepo 子包（如 `core` / `api` / `web` / `@acme/orders`）填。scope 应与 HARNESS 目录树/包划分一致。
 
 ## 5. 硬约束（与 AGENTS / HARNESS 对齐）
 
@@ -69,4 +69,4 @@ footer：可选，BREAKING CHANGE / Closes #N / Refs #N / Co-Authored-By
 
 ## 6. 本地钩子与 CI commitlint
 
-把 type/scope 白名单同步进 `commitlint.config.cjs` 由 CI 强制；远端 CI 待接线或需要本地即拦时，复制 `.githooks/` 并执行 `bash scripts/install-githooks.sh` 启用零 Node 依赖的 `commit-msg` 校验。
+把 type/scope 白名单同步进 `commitlint.config.cjs` 由 CI 强制；远端 CI 尚未接线或需要本地即拦时，复制 `.githooks/` 并执行 `bash scripts/install-githooks.sh` 启用零 Node 依赖的 `commit-msg` 校验。

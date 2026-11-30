@@ -1,4 +1,4 @@
-# Harness Framework 2.5.0 —— 「文档即契约」到「可学习控制闭环」
+# Harness Framework 2.5.1 —— 「文档即契约」到「可学习控制闭环」
 
 > 作者：Bryant Yang
 >
@@ -49,11 +49,12 @@ Guide 预先引导 → Agent 变更 → Sensor 检测 → Agent 自我修正
 - 普通修复补旧实现目标失败 / 新实现通过的证明；普通任务的验证和 review 绑定代码及相关输入版本，相关变更后复验，环境覆盖按风险记录。
 - 自检实际渲染完整 product 模板和裁剪组合；修复契约 HTML 标记被当成占位符，以及 HARNESS 对未复制 `enforcement/` 资源的悬空引用。结构通过仍不证明语义或模型收益。
 
-2.5 面向长周期演进与 Monorepo 补齐几项直接、零重度机制的改进：
+2.5 面向长周期演进与 Monorepo 补齐存量审计、本地钩子与规则治理：
 
 - **现行文档减负与阶段封存**：`HARNESS.md` 与模块 Owner Doc 只写当前生效规则，不抄写跨多篇 ADR 的推翻过程；MVP / 阶段规格验收后封存，不再回头打补丁；改进优先落代码结构、类型或静态门禁，锁死且历史债清零后删掉文档里的重复叮嘱。
 - **Monorepo 子包入口与跨包影响面**：根 `AGENTS.md` 管全局边界，子包 `packages/<pkg>/AGENTS.md` 按需只写本包命令与局部约束（由实例化检查自动校验闭合）；改共享包必须连带验证下游消费包。
-- **存量体检、基线收紧与本地钩子**：新增 `scripts/audit-project.py` 检查已接入项目的版本落后、`|| true` 假绿脚本、红线编号失步与 ADR 重号/漏索引；`check-baseline.py` 增加 `tighten` 单向收紧旧债；`templates/enforcement/githooks/` 提供零 Node 依赖的本地 `pre-commit` 与 `commit-msg`，补上远端 CI 待接线前的空窗。
+- **存量体检、基线收紧与本地钩子**：新增 `scripts/audit-project.py` 检查已接入项目的版本落后、`|| true` 假绿脚本、红线编号失步与 ADR 重号/漏索引；`check-baseline.py` 增加 `tighten` 单向收紧旧债；`templates/enforcement/githooks/` 提供零 Node 依赖的本地 `pre-commit` 与 `commit-msg`，补上远端 CI 尚未接线前的空窗。
+- **验收边界与测试纪律（2.5.1）**：补齐规格默认拒绝与枚举就地定义、测试稳定性（防 flaky / 硬等待 / 隐式时区与全局计数依赖）、真实服务联调与纯编译 / Mock 区分，以及收口前逐条对照验收条目的核验口径。
 
 已有项目按影响吸收到 workflow，不新增必读全集、日常台账或固定全量测试；minimal 仍只有四份必要模板。
 
@@ -191,6 +192,14 @@ examples/node-orders-api/              # 假想 Node 后端样例：字段完整
 把协议里的「给 AI 的固定指令」交给 Codex / Claude Code / Gemini CLI 等 agent，即可让 AI 自动审计项目、填充模板、接红线守门并完成负向验证。
 
 已经完成实例化的项目不重跑整套接入流程。修改控制、Context Routing、Experience Candidate、Runner Consumption 或 AI-facing 资产时，按协议的[维护矩阵](AI-ADOPTION-PROTOCOL.md#已接入项目维护口径)只同步受影响的事实源、引用和配套控制；普通业务改动不会额外触发 Harness 维护步骤。
+
+## 与外部开发工作流的协作边界
+
+本框架只负责**仓库级的常驻工程契约、上下文路由与机械守门**，不内置具体开发手法或任务编排器。日常研发各环节按需组合外部方法或独立 skill，再把最终沉淀的事实与证据收回仓库契约：
+
+- **需求澄清与原型探索**：在写代码前通过追问或一次性原型收敛模糊需求，结论落回 `docs/SPEC.md` 与 `docs/decisions/`。
+- **实现、排障与真实环境验收**：采用 TDD、问题诊断、真实运行环境 / 浏览器实测等方法完成实现与验证，产出接入 `HARNESS.md` §6–§7 质量门禁与测试策略，验证与审阅证据按 `docs/workflow.md` §5 落盘（细则见[变更验证指南](docs/change-verification.md)）。
+- **独立审阅与有界循环**：高风险变更可做干净上下文的规格 / 标准双轨审阅，长任务可交给带预算与停等条件的外部 runner 或有界循环（仅通过 `docs/harness-controls.md` §8 消费契约，不接管项目事实）。
 
 ## 作为 skill 安装（一键触发，免手动翻协议）
 
