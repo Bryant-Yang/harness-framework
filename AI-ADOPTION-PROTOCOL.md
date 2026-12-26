@@ -149,7 +149,7 @@ grep / 静态 import lint 只覆盖有限文本或语法子集。声明更强保
 | --- | --- | --- | --- |
 | Redline | `HARNESS.md §8`；workflow 编号引用；enforcement；Control；涉及的 baseline | 正向通过 + 目标负向探针失败并清理；baseline 不扩大 | 无关红线与全量重新实例化 |
 | Guide | Guide 唯一事实源；workflow / Control 引用；配对 Sensor；高影响项的 Owner | 链接可达 + 配对 Sensor 可执行或人工责任明确 | 纯措辞扩写与全量文档重写 |
-| Sensor / 非红线 Gate | 检查、review criterion 或人工协议的唯一事实源；Control；运行时机、失败反馈与修复方向 | 确定性项做正负验证；推理项保留证据；人工项确认验收责任 | 因为可机械执行就抬成 Redline，或为凑门禁而降低阈值 |
+| Sensor / 非红线 Gate | 检查及其触发条件、排除范围、Control 引用与失败处置 | 确定性项对照独立批准版本，复测历史缺陷与合法输入，有路由时测混合变更。推理项保留证据，人工项确认责任 | 为凑门禁降低阈值或让候选修改验收依据 |
 | SPEC Behaviour / Evidence | `SPEC.md` 唯一事实源；相关数据契约、tests / fixtures；Control 锚点与人工边界 | 独立证据、验收责任和引用锚点仍成立 | 在 Controls 复制证据正文 |
 | AI-facing 入口 / Skill / Agent | 实际资产自身持有职责与触发条件；仅当项目级契约或路由受影响时同步 `AGENTS.md`；工具入口只保留引用 | 结构与引用检查 + 最小 smoke；工具入口保持薄指针 | 集中登记全部资产，或仅因 `AGENTS.md` 内容变化就向各指针复制规则 |
 | Context Routing | workflow / AGENTS 的层级、Owner Doc 优先级与 Probe；只同步受影响场景 | 场景命中 + 路径 / 边界 + Closure Evidence 路由 smoke | 全量加载所有文档或新建重型路由服务 |
@@ -165,9 +165,11 @@ grep / 静态 import lint 只覆盖有限文本或语法子集。声明更强保
 首次接入和已接入项目均按 [变更验证指南](docs/change-verification.md) 将适用要求吸收到既有 workflow / PR 约定，不重跑实例化：
 
 - 先确认实际执行路径和责任归属；复杂子系统才采用 [可选模板](templates/docs/subsystem.template.md)，已有 Owner Doc 不另建副本。
+- 沿用现有命令，必跑门禁之外按 diff 选择相关验证。缺少等价入口时按需采用[接线示例](templates/enforcement/README.md)，不要求新命令、表格或服务。
+- 关键规则、基线和样本对照受保护版本，记录规则与代码版本。规则变更按[固定样本复评](docs/experience-learning.md#验证器的持续评测)，工作流本身缺少独立保护时明确报告。
 - 语义变更说明触发条件、前后可观察行为、邻近不变情形，更新受影响契约并引用实现和证据。
 - 有行为回归风险的修复保留旧实现目标失败 / 新实现通过的证据；无法安全回放时明示原因与替代证据。检查同类调用方与派生值，验证范围由风险和项目门禁确定。
-- 普通任务也记录验证 / 审阅对象的版本、命令、环境和结果；相关输入变化后重验受影响部分。环境差异存在时才记录覆盖组合，合并 / 发布授权单独核对。
+- 在既有记录保留验证 / 审阅对象的版本、命令、环境和结果。复审聚焦未决项和新增影响，相同失败无新证据时换方法，达到预算仍失败则报告阻塞。环境差异存在时才记录覆盖组合，合并 / 发布授权单独核对。
 
 这些是按场景触发的语义审阅要求，不由占位符检查器自动判定。完整口径见指南，实例化输出不保留指向未复制框架资源的链接。
 
@@ -205,7 +207,7 @@ grep / 静态 import lint 只覆盖有限文本或语法子集。声明更强保
    - 在平台规则与用户当前指令之下，项目事实 / Owner Doc > Skills > memory / 建议性上下文，冲突时显式报告
 
 3. 建立 Control Map：
-   - 每个重要目标最小登记 Guide、Sensor / 人工确认、失败处置和 Owner
+   - 每个重要目标最小登记 Guide、Sensor / 人工确认、失败处置和 Owner，按需引用现有检查及触发路径，必跑项始终保留
    - 只有执行方式、信任边界或成本不清时，才追加 Guide/Sensor 类型、目标类别和生命周期
    - 区分 Deterministic Gate / Inferential Review Criterion / Human Acceptance Decision
    - 明确 Maintainability / Architecture Fitness / Behaviour 的覆盖边界和不保证项
@@ -216,7 +218,7 @@ grep / 静态 import lint 只覆盖有限文本或语法子集。声明更强保
    - 红线只写能机械检查的，不要拍脑袋
    - 已存在违规先列为历史债，不要直接让全仓 CI 失败
    - 新增违规必须能被拦
-   - baseline 要有生成和 diff 命令，按风险逐步收紧
+   - baseline 要有采集和比较命令，对照受保护版本单向收紧
 
 5. 如果是新项目：
    - 按实际风险与授权范围选择模板，不生成无用途的骨架文件
@@ -226,6 +228,7 @@ grep / 静态 import lint 只覆盖有限文本或语法子集。声明更强保
 6. 对启用的机械红线，enforcement 必须接好；没有此类风险时记录不适用：
    - 每条启用的 HARNESS 红线都要有 grep / lint / CI 守门；已有历史债按 baseline 只拦新增
    - 跑项目实际守门命令（使用模板脚本时为 bash scripts/check-redlines.sh）
+   - 规则与批准样本变更独立审阅，按既有历史事故和合法对照复评。没有服务端保护时说明缺口
    - 对受影响的确定性控制做有意义的负向探针，确认目标违规失败
    - 删除本次探针，再确认守门通过
    - 报错必须能定位问题，并告诉 agent 应读哪份 Guide 或往哪个边界修

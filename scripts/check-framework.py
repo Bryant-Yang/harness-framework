@@ -2,10 +2,9 @@
 """Framework integrity and executable probes; structural checks do not prove semantics."""
 import argparse
 import importlib.util
-from pathlib import Path
-import re
 import subprocess
 import sys
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,8 +19,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--with-toolchains', action='store_true')
     args = parser.parse_args()
+    require(__debug__, 'Python assertions disabled; run without -O or PYTHONOPTIMIZE')
     version = (ROOT / 'VERSION').read_text().strip()
-    require(version == '2.5.1', f'unexpected version: {version}')
+    require(version == '2.6.0', f'unexpected version: {version}')
     for name in (
         'README.md',
         'docs/HARNESS-ENGINEERING.md',
@@ -80,6 +80,7 @@ def main():
         [sys.executable, 'scripts/test-instantiation.py'],
         [sys.executable, 'scripts/test-project-audit.py'],
         [sys.executable, 'scripts/test-enforcement.py'] + (['--with-toolchains'] if args.with_toolchains else []),
+        [sys.executable, 'scripts/test-verification.py'],
         [sys.executable, 'examples/experience-loop/replay.py'],
         [sys.executable, 'scripts/test-skill-install.py'],
     ]

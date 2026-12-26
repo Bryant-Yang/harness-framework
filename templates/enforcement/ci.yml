@@ -1,13 +1,15 @@
 # CI 流水线骨架 —— GitHub Actions 格式（gitlab / codeup 可照步骤转写）
 #
-# 这是 harness 的最终兜底闸门：agent 想合也合不进，除非闸门全绿。
-# 「红线全部清零」不是靠 agent 自觉，而是靠 check-redlines + lint 在这里机械拦。
+# 按实际合入路径配置独立受保护的工作流与 required checks，详见同目录 README。
 #
 # 守门件套（与 AGENTS.md §4.4 / workflow §5 一致）：
 #   redlines → commitlint → typecheck → lint → test → build
 # 重场景（WebGL / E2E / 性能预算）按需放到 nightly job，避免拖慢 PR 反馈。
 #
 name: CI
+
+permissions:
+  contents: read
 
 on:
   push:
@@ -26,11 +28,46 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with: { fetch-depth: 0, persist-credentials: false }
 
-      # ── 红线闸门：跨语言、最先跑、最便宜，命中即 fail ──
+      # 在受保护的必跑工作流中维护这一步。路径随实际规则、调用脚本及批准样本调整。
+      - name: Protect approved checks
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse --verify --end-of-options "$BASE_SHA^{commit}")" = "$BASE_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "rules=$BASE_SHA head=$HEAD_SHA tested=$GITHUB_SHA"
+          git diff --no-ext-diff --no-renames --name-only --exit-code "$BASE_SHA" "$GITHUB_SHA" -- \
+            .github/workflows/ci.yml scripts/check-redlines.sh scripts/verify.py scripts/check-baseline.py \
+            commitlint.config.cjs 'eslint.config.*' \
+            docs/baselines tests/fixtures/approved || {
+              status=$?
+              if [ "$status" = 1 ]; then
+                echo 'Protected checks changed. Route to independent Owner review before adoption.'
+              else
+                echo 'Cannot compare protected checks against the approved base.'
+              fi
+              exit "$status"
+            }
+
+      # 仅在接入轻量入口后启用 VERIFY_ENTRY，安装依赖后才能跑的检查留给后续步骤。
       - name: Red lines
-        run: bash scripts/check-redlines.sh
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # VERIFY_ENTRY: scripts/verify.py
+        run: |
+          set -eu
+          if [ -z "${VERIFY_ENTRY:-}" ]; then
+            bash scripts/check-redlines.sh
+          elif [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            python3 -I "$VERIFY_ENTRY" --all
+          else
+            python3 -I "$VERIFY_ENTRY" --base "$BASE_SHA"
+          fi
 
       # ↓↓ 以下按项目工具链替换（pnpm / npm / poetry / go …）↓↓
       - uses: pnpm/action-setup@v4

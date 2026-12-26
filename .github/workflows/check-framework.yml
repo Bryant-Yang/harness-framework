@@ -4,14 +4,58 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - name: Replay approved cases
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          inputs=(examples/node-orders-api/scripts/check-redlines.sh templates/enforcement/scripts/check-redlines.sh)
+          changed=$(git diff --name-only --no-renames "$BASE_SHA" "$GITHUB_SHA" -- examples/experience-loop "${inputs[@]}")
+          if [ -z "$changed" ]; then exit 0; fi
+          echo "approved replay=$BASE_SHA tested=$GITHUB_SHA"
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          git archive "$BASE_SHA" examples/experience-loop | tar -x -C "$tmp"
+          git archive "$GITHUB_SHA" "${inputs[@]}" | tar -x -C "$tmp"
+          python3 -I "$tmp/examples/experience-loop/replay.py"
+
+      - name: Run approved verification probes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          inputs=(scripts/check-baseline.py templates/enforcement/ci.yml templates/enforcement/scripts/verify.py)
+          changed=$(git diff --name-only --no-renames "$BASE_SHA" "$GITHUB_SHA" -- "${inputs[@]}" scripts/test-enforcement.py scripts/test-verification.py)
+          if [ -z "$changed" ]; then exit 0; fi
+          echo "approved probes=$BASE_SHA tested=$GITHUB_SHA"
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          git archive "$BASE_SHA" .github scripts examples templates/enforcement | tar -x -C "$tmp"
+          for path in "${inputs[@]}"; do
+            git show "$GITHUB_SHA:$path" > "$tmp/$path"
+          done
+          python3 -I "$tmp/scripts/test-enforcement.py"
+          if [ -f "$tmp/scripts/test-verification.py" ]; then
+            python3 -I "$tmp/scripts/test-verification.py"
+          else
+            test "$(git show "$BASE_SHA:VERSION")" = 2.5.1
+            echo 'NOT RUN: first adoption, 2.5.1 has no protected routing tests. Review new probes independently.'
+          fi
+
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm ci --prefix tests/enforcement/ts --ignore-scripts --no-audit --no-fund

@@ -52,7 +52,7 @@ Gemini CLI / Antigravity → `GEMINI.md`，内容只有一行 `@AGENTS.md` 导�
 
 ## 变更、修复与 Review
 
-按 `docs/change-verification.md` 增量吸收：规划先确认实际执行路径，变更说明写触发条件与前后行为；复杂子系统可选 `templates/docs/subsystem.template.md`，已有 Owner Doc 就补在原处。行为修复验证旧实现的目标失败与新实现通过，搜索同类路径；无法安全回放时明示限制。普通任务与 runner 都将验证 / 审阅证据绑定实际代码和相关输入版本，变化后复验受影响部分。规则吸收到既有 workflow，不新增日常台账或固定全量测试要求；合并、发布仍需要对应授权。
+按 `docs/change-verification.md` 增量吸收。先确认真实执行路径与前后行为，复杂子系统可选 `templates/docs/subsystem.template.md`。保留必跑门禁，按 diff 补受影响的验证，优先复用已有命令。修复要区分旧版目标失败与新版通过，无法安全回放时明示限制。验证和审阅绑定实际代码及相关输入。门禁变更对照独立批准版本，按历史缺陷与合法样本复评。复审关注未决项和新增影响，无新证据就换方法，不盲目重试或自动放行。不新增日常台账，合并、发布另需授权。
 
 ## 上下文路由与经验晋级
 
@@ -76,7 +76,7 @@ Gemini CLI / Antigravity → `GEMINI.md`，内容只有一行 `@AGENTS.md` 导�
 - `examples/node-orders-api/` — 假想业务的字段示例，grep 是有限 smoke，业务 fixtures / CI 未实现
 - `scripts/validate-instantiation.py` — 实例化文档、Monorepo 子包入口与锚点检查，不代替语义验收
 - `scripts/audit-project.py` — 已接入项目的版本漂移、`|| true` 假绿扫描器、红线对齐、ADR 重号 / 漏索引与本地钩子体检
-- `scripts/check-baseline.py` — `capture / check / tighten` 文本 baseline；只拦新增并支持单向收紧，扫描错误阻断
+- `templates/enforcement/README.md` — 可信 CI、可选 `scripts/verify.py`、`check-baseline.py --base` 与单向收紧
 
 ## 最关键的一条
 机制 2.5（红线守门）不可跳过——**红线没有机械闸门就只是装饰**，制造「我们有规矩」的假象比没规矩更危险。

@@ -214,7 +214,7 @@ Conventional Commits（`type(scope): subject` + body 解释 why），CI commitli
 **做法**：实例化 [`templates/docs/harness-controls.template.md`](templates/docs/harness-controls.template.md)，维护三组轻量记录和一组引用：
 
 - **覆盖边界**：Maintainability、Architecture Fitness、Behaviour 各自覆盖到哪里，明确不保证什么。
-- **Control Map**：最小只填目标 → Guide → Sensor / 人工确认 → 失败处置 → Owner；类型、目标类别和生命周期仅在审计发现歧义时追加。
+- **Control Map**：最小只填目标 → Guide → Sensor / 人工确认 → 失败处置 → Owner。Sensor 按需引用变更触发条件和事故来源，复用原验证命令。按 [验证指南](docs/change-verification.md) 保留必跑检查、保护批准依据并限定复审范围。
 - **Behaviour Evidence 引用**：证据唯一写在 `SPEC.md`，Controls 只保存用例锚点与相关 Control，避免双写。
 - **Experience Promotion**：同类失败至少两次，或一次高严重度逃逸，才创建 Evidence Packet 与 Candidate；初始化时不建空台账。
 

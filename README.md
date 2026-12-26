@@ -1,4 +1,4 @@
-# Harness Framework 2.5.1 —— 「文档即契约」到「可学习控制闭环」
+# Harness Framework 2.6.0 —— 可验证的工程契约
 
 > 作者：Bryant Yang
 >
@@ -8,6 +8,19 @@
 > **读者是 agent,不是人。** Claude Code / Codex / Cursor / Gemini CLI / Google 反重力 Antigravity 等各家工具找的入口文件名不同(`CLAUDE.md` / `AGENTS.md` / `GEMINI.md` …)。本框架以 `AGENTS.md` 为**唯一项目入口**(已是 Linux 基金会主推的开放标准,20+ 工具原生读取),其余工具用**薄指针文件**指回它——见下方「机制 0」。
 
 ---
+
+## 2.6 升级了什么
+
+日常仍从 `AGENTS.md → workflow` 进入，沿用项目的验证命令。minimal 保持四份模板，不增加日常必填项、服务或第三方依赖。已接入项目只合并受影响的部分。
+
+| 遇到的情况 | 接入方式 |
+| --- | --- |
+| 改动也修改了检查规则或历史基线 | [CI 模板](templates/enforcement/README.md)比较受保护版本，`check-baseline.py --base` 拒绝扩大已批准计数 |
+| 项目有多组昂贵检查 | 保留必跑项，按改动路径补相关验证。优先复用现有工具，缺少等价入口才用 [verify.py](templates/enforcement/scripts/verify.py) |
+| 要判断某个验证器能否发现已知缺陷 | [历史回放](examples/experience-loop/README.md)分别统计目标缺陷检出、合法对照误拦和合成违规检出 |
+| 验证或审阅反复失败 | [按风险选证据](docs/change-verification.md)，复审聚焦上轮未决项和新增影响，缺乏进展时更换诊断方法或报告阻塞 |
+
+服务端强制保护依赖项目独立管理的必跑工作流或等价策略。模板和本地自检无法确认远端已启用。
 
 ## 这套框架是什么
 
@@ -111,6 +124,7 @@ harness-framework/
 ├── SKILL.md                           # 标准 skill 根入口；npx 安装时携带本仓完整资源
 ├── .github/workflows/check-framework.yml # 本仓自证 CI，执行隔离探针与锁定 TS / commitlint
 ├── scripts/check-framework.sh         # 结构、锚点、实例化、体检、baseline、回放与安装探针入口
+├── scripts/check-baseline.py          # 对照批准版本检查旧债，支持单向收紧
 ├── scripts/audit-project.py           # 已接入项目的版本落后、假绿扫描器、红线对齐与 ADR 索引体检
 ├── scripts/sync-skill.sh             # 仓库维护者本地组装、同步 skill 的兼容脚本
 └── templates/                         # 拷过去即可（带 <占位符> 的填空，指针文件直接用）
@@ -125,6 +139,7 @@ harness-framework/
     │   ├── README.md                   #   接线 + 黄金判据 + 本地钩子 + 跨语言抽象
     │   ├── githooks/                   #   【零 Node】pre-commit 跑红线 + commit-msg 验提交格式
     │   ├── scripts/check-redlines.sh   #   【语言无关】grep 闸门，改后缀即跨语言
+    │   ├── scripts/verify.py           #   可选的按路径选择检查入口
     │   ├── scripts/install-githooks.sh #   安全挂载 core.hooksPath=.githooks
     │   ├── commitlint.config.cjs       #   【语言无关】CI 范围校验配置
     │   ├── ci.yml                      #   骨架：redlines→typecheck→lint→test→build
@@ -244,6 +259,6 @@ bash scripts/sync-skill.sh
 bash scripts/sync-skill.sh --check
 ```
 
-需要 Python 3.10+、Bash、grep；toolchain fixture 使用锁定 npm 依赖，Node 22.13+。新脚本位于 `scripts/`，工具链样例位于 `tests/enforcement/ts/`。CI 执行同一完整命令。安装内容清单记录版本、来源 commit、源工作树状态和文件哈希；备份放在技能根目录外的 `skill-backups/`。修改已安装副本会被 `--check` 检出，修改应回到仓库后同步。
+需要 Python 3.10+、Bash、Git、grep 和 tar。toolchain fixture 使用锁定 npm 依赖，Node 22.13+。CI 执行同一完整命令。改动扫描器、验证入口、基线检查、CI 模板或对应探针的 PR 还会用 base 的相关评测集核验待合入版本。首次从 2.5.1 升级时，旧版缺少新增的路由探针，须独立审阅。安装清单记录版本、来源 commit、工作树状态和文件哈希。备份放在技能根目录外的 `skill-backups/`，`--check` 检测已安装副本的漂移。
 
 验证边界：文档闭合不证明语义路由完整；文本 smoke 不证明 AST 覆盖；业务样例是虚构设定；Java / Python 的专用 lint / ArchUnit toolchain 和模型 Skill A/B 本轮未运行。

@@ -1,18 +1,57 @@
 #!/usr/bin/env python3
 """Real Gate replay plus illustrative lifecycle / retrieval probes; no model A/B."""
-from pathlib import Path
-import subprocess
+import hashlib
 import re
+import subprocess
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 
 
-def probe(script, project, status, diagnostic):
-    result = subprocess.run(['bash', str(script)], cwd=project, text=True, capture_output=True)
-    assert result.returncode == status, (result.returncode, result.stdout, result.stderr)
-    assert diagnostic in result.stdout + result.stderr, (diagnostic, result.stdout, result.stderr)
+def bad_regex(source):
+    changed, count = re.subn(r'^check "R1" .*$', 'check "R1" "bad regex" "[" src/domain', source, flags=re.MULTILINE)
+    if count != 1:
+        raise ValueError('expected exactly one R1 to reproduce EXP-GATE-001')
+    return changed
+
+
+def probe(project, source, code):
+    script = project / 'scripts/check.sh'
+    script.write_text(source)
+    (project / 'src/domain/order.ts').write_text(code + '\n')
+    return subprocess.run(['bash', str(script)], cwd=project, text=True, capture_output=True, check=False)
+
+
+def evaluate(project, name, source):
+    # Only the first case represents an incident. Synthetic controls never inflate recall.
+    cases = [
+        ('EXP-GATE-001', 'incident', bad_regex(source), '', 2, 'ERROR [R1]: grep exited'),
+        ('valid-order', 'clean', source, 'export const id = "order-1"', 0, 'PASS:'),
+        ('valid-import', 'clean', source, "import x from './prisma-types'", 0, 'PASS:'),
+        ('R1-import', 'violation', source, "import x from '@prisma/client'", 1, 'FAIL [R1]'),
+    ]
+    failures = []
+    invalid_controls = 0
+    for key, group, script, code, expected, diagnostic in cases:
+        result = probe(project, script, code)
+        output = result.stdout + result.stderr
+        if result.returncode != expected or diagnostic not in output:
+            failures.append(group)
+            if group == 'clean' and (result.returncode != 1 or 'FAIL [' not in output):
+                invalid_controls += 1
+            print(f'MISMATCH [{name}/{key}] expected {expected} {diagnostic}, got {result.returncode}: {output.strip()}')
+    for group in ('incident', 'clean', 'violation'):
+        total = sum(case[1] == group for case in cases)
+        missed = failures.count(group)
+        if group == 'clean':
+            usable = total - invalid_controls
+            score = f'{missed - invalid_controls}/{usable}' if usable else 'not-run'
+            print(f'EVAL [{name}] clean_rejected={score} invalid={invalid_controls}')
+        else:
+            print(f'EVAL [{name}] {group}_detected={total - missed}/{total}')
+    return not failures
 
 
 def load_record():
@@ -52,21 +91,19 @@ def main():
         for folder in ('domain', 'services', 'routes'):
             (project / 'src' / folder).mkdir(parents=True)
         old = (HERE / 'fixtures/pre-2.3-check-redlines.sh').read_text()
-        new = (ROOT / 'examples/node-orders-api/scripts/check-redlines.sh').read_text()
-        old_script = project / 'scripts/old.sh'
-        new_script = project / 'scripts/new.sh'
-        def bad_regex(source):
-            return '\n'.join('check "R1" "bad regex" "[" src/domain' if line.startswith('check "R1"') else line for line in source.splitlines()) + '\n'
-        old_script.write_text(bad_regex(old))
-        new_script.write_text(bad_regex(new))
-        probe(old_script, project, 0, '红线全部清零')
-        probe(new_script, project, 2, 'ERROR [R1]')
-        print('REPLAY: invalid regex: old=PASS (escape), new=ERROR (blocked)')
-        new_script.write_text(new)
-        (project / 'src/domain/legal.ts').write_text('export const id: string = "order-1"\n')
-        probe(new_script, project, 0, 'PASS')
-        (project / 'src/domain/violation.ts').write_text("import x from '@prisma/client'\n")
-        probe(new_script, project, 1, 'FAIL [R1]')
+        if hashlib.sha256(old.encode()).hexdigest() != 'b873cc8acf1ffa2d5d99d03df0561b6645d11f7026d182010a048ac5470d72ba':
+            raise ValueError('EXP-GATE-001 frozen 2.2.0 fixture drift')
+        escaped = probe(project, bad_regex(old), '')
+        if escaped.returncode != 0 or '红线全部清零' not in escaped.stdout:
+            raise ValueError('EXP-GATE-001: old false green not reproduced')
+        print('REPLAY: EXP-GATE-001 invalid regex: old=PASS (escape)')
+        sample = (ROOT / 'examples/node-orders-api/scripts/check-redlines.sh').read_text()
+        template = (ROOT / 'templates/enforcement/scripts/check-redlines.sh').read_text()
+        rule = next(line for line in sample.splitlines() if line.startswith('check "R1"'))
+        configured = template.replace('EXPECTED_IDS=()', 'EXPECTED_IDS=(R1)').replace('\nfinish\n', f'\n{rule}\nfinish\n')
+        results = [evaluate(project, name, source) for name, source in [('sample', sample), ('template', configured)]]
+        if not all(results):
+            raise SystemExit('FAIL: fixed replay set regressed')
     record = load_record()
     assert record['state'] == 'active', 'published sample should be active'
     assert {'ui-copy', 'ordinary-business'} <= record['excluded'], 'exclusion scope drift'
@@ -91,7 +128,7 @@ def main():
         except ValueError:
             continue
         raise AssertionError('unqualified promotion allowed')
-    print('PASS: 4 real Gate probes; actual index / entry retrieval and exclusions; illustrative promotion / retirement policy probes')
+    print('PASS: fixed Gate replay and controls; actual index / entry retrieval and exclusions; illustrative promotion / retirement policy probes')
     print('NOT RUN: model with / without Skill A/B')
 
 

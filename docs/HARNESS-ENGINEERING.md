@@ -5,7 +5,7 @@
 <!-- harness:experience-promotion=candidate-first -->
 <!-- harness:runner-consumption=optional -->
 
-> Harness Framework 2.5.1 将 Birgitta Böckeler 在 Martin Fowler 网站发表的
+> Harness Framework 2.6.0 将 Birgitta Böckeler 在 Martin Fowler 网站发表的
 > [Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html)
 > 中提出的控制系统视角，落成一套轻量、可实例化的工程契约方法。
 >
@@ -130,7 +130,7 @@ Guide 预先引导
 - SLO、错误率、延迟和日志异常属于运行时 Sensor。
 - 左移不是把所有生产验证搬到本地；执行时机必须匹配信号真实性与成本。
 
-普通变更与 runner 使用相同的证据边界：先确认真实执行路径，行为修复保留旧 / 新实现的区分证据，验证和 review 对应实际版本。按风险扩大检查并记录环境覆盖，相关变化后重验受影响部分。具体方法及可选子系统模板见 [变更验证指南](change-verification.md)；不新增运行时编排或日常台账。
+普通变更与 runner 使用相同的证据边界。先确认实际执行路径，保留必跑项，再根据变更影响选择真实流程、属性或差分检查。行为修复保留旧 / 新实现的区分证据。复审继承未决项，证据失效时补验。具体方法见[变更验证指南](change-verification.md)，无需新编排服务或日常台账。
 
 ## 6. Harnessability
 
@@ -159,6 +159,7 @@ Structure + Tech Stack + Guides + Sensors → Harness Template → Project Insta
 
 - Guide 与 Sensor 必须保持一致，避免一个要求 A、另一个奖励 B。
 - Sensor 从不触发，既可能代表高质量，也可能代表检测失效；必须用负向探针校准。
+- 检查所用的规则和样本应有独立批准版本。用历史缺陷和正常变更分开验证检出与误报，参见[持续评测](experience-learning.md#验证器的持续评测)。
 - 指标会产生 Goodhart 风险，门禁通过不等于系统更好。
 - 模板实例会与上游漂移，必须记录版本并走人工审查的升级协议；维护或升级时可用 `scripts/audit-project.py` 检查版本落后、`|| true` 假绿门禁、红线编号对齐和 ADR 索引遗漏。
 - 已被接口、类型或阻断门禁全仓挡死且清零旧债的规则，顺手从常驻文档删掉重复叮嘱，只留门禁表项。

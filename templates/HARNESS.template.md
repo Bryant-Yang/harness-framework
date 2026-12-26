@@ -1,6 +1,6 @@
 # <PROJECT> 工程契约（HARNESS）
 
-> 作者：<AUTHOR>　最近更新：<YYYY-MM-DD>　Harness Framework：2.5.1（来源 commit：<sha>）
+> 作者：<AUTHOR>　最近更新：<YYYY-MM-DD>　Harness Framework：2.6.0（来源 commit：<sha>）
 >
 > 这是 **工程侧的契约文档**：北极星原则、技术栈、目录结构、红线、决策入口。配套 [`docs/SPEC.md`](docs/SPEC.md)（业务规格）与 [`docs/workflow.md`](docs/workflow.md)（按场景的工作流）。
 >
@@ -154,6 +154,7 @@ redlines → typecheck → lint → test → build
 - 涉及时钟、时区或本地日期的逻辑显式注入时钟 / 时区，不依赖运行环境的隐式默认时区或 UTC 截断。
 - 共享数据 / 状态下的测试只断言本用例自身的副作用（如记录存在、消失或相对顺序），不依赖全局计数。
 - 关键 Behaviour 必须有至少一种独立证据来源；当前实现 agent 新生成的测试不能成为唯一验收证据。
+- 按风险选用真实用户路径冒烟、不变量的生成式反例或迁移前后同输入差分。复用项目命令，只在需要时保留复现输入、随机种子或批准的预期差异。
 
 ## 8. 红线（违反必驳回）
 

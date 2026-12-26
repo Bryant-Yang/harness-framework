@@ -7,7 +7,7 @@
 <!-- harness:experience-promotion=candidate-first -->
 <!-- harness:runner-consumption=optional -->
 
-> Framework version：2.5.1　项目实例版本：<YYYY-MM-DD / commit>
+> Framework version：2.6.0　项目实例版本：<YYYY-MM-DD / commit>
 >
 > 本文把重要目标映射为 Guide、Sensor / 人工确认、失败处置和责任人。它不替代 `HARNESS.md`、`SPEC.md`
 > 或具体工具配置，只负责证明控制闭环是否完整。
@@ -28,7 +28,7 @@
 | --- | --- | --- | --- | --- | --- |
 | C1 | <目标> | <文档 / Skill / 脚本> | <测试 / lint / review / 人工验收> | <自修 / 阻断 / 建单 / 人工裁决> | <责任人> |
 
-仅当审计发现执行方式、信任边界或成本不清时，再为相关 Control 补充 `Guide/Sensor 类型`、`目标类别` 与 `生命周期` 注记；不要为所有行预建空列。
+按需在 Sensor 格引用已有命令及其触发路径、排除范围或事故 ID。匹配逻辑只在执行入口维护。仅当执行方式、信任边界或成本不清时补注类型、目标与生命周期，不增设必填列。
 
 ## 3. 约束等级
 
@@ -62,6 +62,8 @@
 
 ## 7. Experience Promotion
 
+维护验证器时，用固定历史缺陷和合法对照分开核对检出与误报，调试样本单列。未检出目标原因、误拦或执行错误都要定位。观察期只报告影响，达到事先约定的判据并有授权才转阻断。
+
 > 同类失败至少两次，或一次高严重度逃逸时才建立记录；初始化时只保留触发规则，不创建空表。先修当前任务，再形成 Evidence Packet。触发后记录：纠正证据 / diff、严重度与重复次数、分类、Candidate 目标、适用 / 不适用范围、触发与正反例、原失败回放、反例 / 路由 smoke、Owner、发布 / 回滚与复查日。
 >
 首次普通事件在既有任务 / PR 留下 failure category 和证据链接；同根因的独立事件才计重复，重试不增加事件数。达到触发条件后才建薄索引和主题条目，记录稳定 ID、candidate / evaluated / active / retired 状态、正式事实源、授权、复查 / 回滚。按场景召回，candidate 仅供维护评测，retired 默认不载入。Skill 必须比较同条件有 / 无 Skill 的成功率、误触发、修复轮数与成本，Gate 回放不代表模型收益。规则只在一个事实源维护，条目保存证据与链接；无收益或失效时退役。框架方法详见 `docs/experience-learning.md`，实例化时按项目事实吸收，不保留指向未复制框架文件的引用。
@@ -74,7 +76,8 @@
 
 ## 9. Baseline 与模板升级
 
-- **Legacy baseline**：<已批准基线文件 / 采集命令 / 只拦新增的比较命令>。扫描器只将 exit 1 解释为无命中，exit 2+ 阻断；不得用 `|| true` 吞错。框架提供 `scripts/check-baseline.py capture <baseline> -- rg -n --no-heading --color never '<模式>' src`、`check <baseline> -- <同一扫描命令>` 与清理旧债后的 `tighten <baseline> -- <同一扫描命令>`；项目可复制该脚本或复用现有等价工具。按文件与内容保留重复计数，忽略行号移动；同一文件新增同样命中仍拦截。baseline 不可静默扩大，扫描输入 / 匹配策略变化须重新审查。此文本 Gate 不证明 AST / 语义覆盖。
-- **模板来源**：Harness Framework `2.5.1`，来源 commit `<sha>`。
+- **独立验证**：规则、执行入口、批准样本及 baseline 由受保护来源提供，或在执行前核对与可信 base 一致。变更走独立 Owner 审阅，缺基准阻断。未接通服务端保护时明确缺口。
+- **Legacy baseline**：<已批准基线文件 / 采集命令 / 只拦新增的比较命令>。使用项目等价工具或框架的 `check-baseline.py`，CI 用 `--base "$BASE_SHA" check`，清债后用 `tighten`。按文件、内容和重复次数比较，忽略行号。扫描器仅 exit 1 且无输出表示无命中，错误阻断。匹配策略变化须重新审查。文本检查不证明语义覆盖。
+- **模板来源**：Harness Framework `2.6.0`，来源 commit `<sha>`。
 - **本地差异**：<哪些是项目事实，升级时不得自动覆盖>。
 - **升级策略**：升级前后从框架仓库或已安装 Skill 运行 `audit-project.py` 对照上游 diff，区分 bug fix / optional control / breaking policy，再人工合并并重跑负向验证。

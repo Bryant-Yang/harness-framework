@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Render shipped minimal and product templates; probe structural closure only."""
 import importlib.util
-from pathlib import Path
 import re
 import shutil
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('validator', ROOT / 'scripts/validate-instantiation.py')
@@ -129,7 +129,11 @@ def main():
                  'EVIDENCE': 'CLI positive / invalid input probes', 'OWNER': 'maintainer', 'CONTROLS': 'C1: python3 check.py; errors block',
                  'SCENE': 'CLI changes / scripts', 'OUTPUT': 'implementation and probes', 'SOURCE_SHA': 'edf5261',
                  'LOCAL_DELTA': 'none', 'LEGACY_STATUS': 'no historical debt'}
-        for source in (ROOT / 'templates/minimal').rglob('*.template.md'):
+        minimal = ROOT / 'templates/minimal'
+        files = {str(path.relative_to(minimal)) for path in minimal.rglob('*.template.md')}
+        assert files == {'AGENTS.template.md', 'HARNESS.template.md', 'docs/workflow.template.md',
+                         'docs/harness-controls.template.md'}, files
+        for source in minimal.rglob('*.template.md'):
             dest = root / str(source.relative_to(ROOT / 'templates/minimal')).replace('.template', '')
             dest.parent.mkdir(parents=True, exist_ok=True)
             text = source.read_text()
