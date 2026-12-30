@@ -7,7 +7,7 @@
 <!-- harness:experience-promotion=candidate-first -->
 <!-- harness:runner-consumption=optional -->
 
-> Framework version：2.6.0　项目实例版本：<YYYY-MM-DD / commit>
+> Framework version：2.7.0　项目实例版本：<YYYY-MM-DD / commit>
 >
 > 本文把重要目标映射为 Guide、Sensor / 人工确认、失败处置和责任人。它不替代 `HARNESS.md`、`SPEC.md`
 > 或具体工具配置，只负责证明控制闭环是否完整。
@@ -78,6 +78,6 @@
 
 - **独立验证**：规则、执行入口、批准样本及 baseline 由受保护来源提供，或在执行前核对与可信 base 一致。变更走独立 Owner 审阅，缺基准阻断。未接通服务端保护时明确缺口。
 - **Legacy baseline**：<已批准基线文件 / 采集命令 / 只拦新增的比较命令>。使用项目等价工具或框架的 `check-baseline.py`，CI 用 `--base "$BASE_SHA" check`，清债后用 `tighten`。按文件、内容和重复次数比较，忽略行号。扫描器仅 exit 1 且无输出表示无命中，错误阻断。匹配策略变化须重新审查。文本检查不证明语义覆盖。
-- **模板来源**：Harness Framework `2.6.0`，来源 commit `<sha>`。
+- **模板来源**：Harness Framework `2.7.0`，来源 commit `<sha>`。
 - **本地差异**：<哪些是项目事实，升级时不得自动覆盖>。
 - **升级策略**：升级前后从框架仓库或已安装 Skill 运行 `audit-project.py` 对照上游 diff，区分 bug fix / optional control / breaking policy，再人工合并并重跑负向验证。

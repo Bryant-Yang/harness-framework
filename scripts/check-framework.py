@@ -21,7 +21,7 @@ def main():
     args = parser.parse_args()
     require(__debug__, 'Python assertions disabled; run without -O or PYTHONOPTIMIZE')
     version = (ROOT / 'VERSION').read_text().strip()
-    require(version == '2.6.0', f'unexpected version: {version}')
+    require(version == '2.7.0', f'unexpected version: {version}')
     for name in (
         'README.md',
         'docs/HARNESS-ENGINEERING.md',

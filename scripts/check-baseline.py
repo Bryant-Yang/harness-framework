@@ -8,6 +8,10 @@ from collections import Counter
 from pathlib import Path
 
 
+def report(level, issue, fix):
+    print(f'{level} [baseline] Violation: {issue}\n  Fix: {fix}\n  See: docs/harness-controls.md §9', file=sys.stderr)
+
+
 def approved_counts(commit, path):
     """Read the exact baseline blob approved by CI, never a fallback from the PR."""
     if not re.fullmatch(r'[0-9a-f]{40}(?:[0-9a-f]{24})?', commit):
@@ -45,7 +49,8 @@ def main():
     if args.mode != 'capture':
         baseline = Counter(args.baseline.read_text().splitlines())
         if args.base is not None and baseline - approved:
-            print('FAIL: baseline exceeds approved counts; review changes separately')
+            report('FAIL', f'{args.baseline}: baseline exceeds approved counts',
+                   'Restore approved counts or submit the change for independent review.')
             return 1
     result = subprocess.run(command, text=True, capture_output=True, check=False)
     if result.stderr:
@@ -74,7 +79,7 @@ def main():
     added = current - baseline
     if added:
         for finding, count in sorted(added.items()):
-            print(f'FAIL: +{count} {finding}')
+            report('FAIL', f'+{count} {finding}', 'Resolve the new finding and rerun the same scan.')
         return 1
     if args.mode == 'tighten':
         removed = sum((baseline - current).values())
@@ -92,5 +97,5 @@ if __name__ == '__main__':
     try:
         sys.exit(main())
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-        print(f'ERROR: {exc}', file=sys.stderr)
+        report('ERROR', exc, 'Check the baseline path, approved commit and scanner output.')
         sys.exit(2)

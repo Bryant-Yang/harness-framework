@@ -34,12 +34,84 @@ def check_selection(entry):
     print(f'PASS: {2**len(cases)} path selection combinations')
 
 
+def check_architecture(root, run, commit):
+    gate = [sys.executable, '-I', 'scripts/check-architecture.py']
+    lines = gate + ['lines']
+    for name, warn, limit in [('web app.js', 500, 1000), ('orders_test.go', 1200, 2000),
+                              ('tests/cases.py', 1200, 2000), ('order.spec.ts', 1200, 2000)]:
+        path = root / name
+        for size in (warn, warn + 1, limit, limit + 1):
+            path.write_bytes(b'x\r\n' * (size - 1) + b'x')
+            output = run(lines, int(size > limit), 'checked=1')
+            assert ('WARN [lines]' in output) == (warn < size <= limit)
+            if size > limit:
+                assert all(s in output for s in ('Violation:', name, f'lines={size}', 'baseline=0', 'Fix:', 'See:'))
+        path.unlink()
+    app = root / 'app.js'
+    app.write_text('x\n' * 13000)
+    run(lines + ['--exclude', 'app.*'], expect='checked=0')
+    run(lines + ['--production', '10', '10'], 2, 'thresholds')
+    run(lines + ['--base', 'HEAD'], 2, 'full commit SHA')
+    run(lines + ['--base', 'f' * 40], 2, 'ERROR')
+    base = commit('app.js')
+    app.write_text('y\n' * 13000)
+    run(lines, expect='delta=+0')
+    app.write_text('y\n' * 12999)
+    run(lines, expect='delta=-1')
+    run(lines + ['--all'], 1, 'baseline=0')
+    app.write_text('y\n' * 13001)
+    run(['git', 'add', '--', 'app.js'])
+    run(lines, 1, 'delta=+1')
+    commit('app.js')
+    ci = ci_step('Red lines')
+    run(ci, expect='mandatory', BASE_SHA=base)
+    for sha, status, diagnostic in [(base, 1, 'delta=+1'), ('0' * 40, 1, 'baseline=0'), ('', 2, 'ERROR')]:
+        run(ci, status, diagnostic, BASE_SHA=sha, LINE_GATE=gate[-1])
+    app.rename(root / 'moved.js')
+    run(lines, 1, 'baseline=0')
+    (root / 'moved.js').unlink()
+    run(lines, expect='checked=0')
+    commit('app.js')
+    (root / 'vendor').mkdir()
+    for name in ('vendor/lib.js', 'api.pb.go', 'app.generated.ts', 'data.json', 'custom.js', 'custom.test.ts'):
+        (root / name).write_text('x\n' * 5)
+    run(lines + ['--production', '1', '4', '--tests', '1', '4'], 1, 'checked=2 warnings=0 failures=2')
+    (root / 'link.js').symlink_to('data.json')
+    run(lines, 2, 'non-regular source')
+    (root / 'link.js').unlink()
+
+    data = 'internal/snapshot/testdata'
+    (root / data / 'nested').mkdir(parents=True)
+    (root / data / 'nested/a').write_text('x')
+    (root / 'tests/sample data').mkdir()
+    (root / 'tests/sample data/b').write_text('b')
+    fixtures = gate + ['fixtures', '--root', data, '--root', 'tests/sample data', '--']
+    test = fixtures + [sys.executable, '-c']
+    assert run(test + ['print("ran once")'], expect='checked=2 changed=0').count('ran once') == 1
+    run(test + ['raise SystemExit(1)'], 1, 'test_exit=1')
+    run(test + ['raise SystemExit(7)'], 2, 'test_exit=7')
+    run(fixtures + ['missing-test-command'], 2, 'ERROR')
+    change = """from pathlib import Path
+Path('internal/snapshot/testdata/nested/a').write_text('y')
+Path('tests/sample data/b').unlink()
+Path('tests/sample data/new').touch()
+"""
+    output = run(test + [change], 1, 'changed=3')
+    assert all(s in output for s in ('modified', 'deleted', 'added', 'Fix:', 'See: HARNESS.md §7'))
+    assert (root / data / 'nested/a').read_text() == 'y'
+    remove = f'import shutil\nshutil.rmtree("{data}")\nraise SystemExit(1)'
+    assert 'deleted' in run(test + [remove], 1, 'test_exit=1')
+    assert 'ran once' not in run(test + ['print("ran once")'], 2, 'invalid fixture directory')
+    (root / data).symlink_to(root / 'tests')
+    run(test + ['pass'], 2, 'invalid fixture directory')
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix='harness-verify-') as directory:
         root = Path(directory).resolve()
         env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
         env.update(HOME=str(root), GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull, LC_ALL='C',
-                   VERIFY_ENTRY='', GATE_STATUS='0')
+                   VERIFY_ENTRY='', LINE_GATE='', GATE_STATUS='0')
         count = 0
 
         def run(cmd, status=0, expect='', **values):
@@ -74,6 +146,9 @@ def main():
         verify.write_text(configured)
         check_selection(verify)
         shutil.copy2(ROOT / 'scripts/check-baseline.py', root / 'scripts')
+        shutil.copy2(TEMPLATE / 'scripts/check-architecture.py', root / 'scripts')
+        commit('scripts')
+        check_architecture(root, run, commit)
         approved = root / 'tests/fixtures/approved/order.txt'
         approved.write_text('valid\n')
         target = root / 'src/orders/order.txt'
@@ -132,7 +207,8 @@ def main():
         run(redlines, expect='consumer-ran')
         assert 'orders-ran' not in run(local, expect='mandatory')
         run(local + ['--base', 'missing-commit'], 2, 'ERROR')
-        run(local, 1, 'FAIL [redlines]', GATE_STATUS='1')
+        diagnostic = run(local, 1, 'FAIL [redlines]', GATE_STATUS='1')
+        assert all(s in diagnostic for s in ('Violation:', 'Fix:', 'See: HARNESS.md §6'))
         run(local, 2, 'ERROR [redlines]', GATE_STATUS='2')
         run(local + ['--all'], 2, 'missing-harness-command')
         run(redlines, 2, 'missing-harness-command', BASE_SHA='0' * 40)
@@ -153,6 +229,7 @@ def main():
 
         # Exercise the CI guard independently of the candidate files it protects.
         for path in (gate, verify, root / baseline, approved, root / 'scripts/check-baseline.py',
+                     root / 'scripts/check-architecture.py',
                      root / 'commitlint.config.cjs', root / 'eslint.config.js',
                      root / '.github/workflows/ci.yml'):
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -191,7 +268,7 @@ def main():
             scanner.write_text(original.replace(defect, replacement))
             broken = commit(scripts[1])
             run(replay, 1, metric, BASE_SHA=good, GITHUB_SHA=broken)
-        print(f'PASS: {count} protected CI / baseline / diff routing / replay mutation probes')
+        print(f'PASS: {count} protected CI / architecture / baseline / diff routing / replay mutation probes')
 
 
 if __name__ == '__main__':

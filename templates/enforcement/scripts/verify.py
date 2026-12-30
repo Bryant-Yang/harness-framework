@@ -77,7 +77,8 @@ def main():
         result = subprocess.run(command, check=False)
         if result.returncode:
             status = 1 if result.returncode == 1 else 2
-            print(f'{"FAIL" if status == 1 else "ERROR"} [{name}] exit={result.returncode}', file=sys.stderr)
+            print(f'{"FAIL" if status == 1 else "ERROR"} [{name}] Violation: {command[0]} exited {result.returncode}\n'
+                  f'  Fix: resolve the reported {name} failure and rerun this check.\n  See: HARNESS.md §6', file=sys.stderr)
             return status
         print(f'PASS [{name}]')
     return 0
@@ -87,5 +88,6 @@ if __name__ == '__main__':
     try:
         sys.exit(main())
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-        print(f'ERROR: {exc}', file=sys.stderr)
+        print(f'ERROR [verify] Violation: {exc}\n  Fix: check the base, routes and commands.\n  See: HARNESS.md §6',
+              file=sys.stderr)
         sys.exit(2)

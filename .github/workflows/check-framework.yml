@@ -38,7 +38,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          inputs=(scripts/check-baseline.py templates/enforcement/ci.yml templates/enforcement/scripts/verify.py)
+          inputs=(scripts/check-baseline.py templates/enforcement/ci.yml templates/enforcement/scripts/verify.py
+                  templates/enforcement/scripts/check-architecture.py templates/enforcement/scripts/check-redlines.sh
+                  examples/node-orders-api/scripts/check-redlines.sh templates/enforcement/githooks/{pre-commit,commit-msg})
           changed=$(git diff --name-only --no-renames "$BASE_SHA" "$GITHUB_SHA" -- "${inputs[@]}" scripts/test-enforcement.py scripts/test-verification.py)
           if [ -z "$changed" ]; then exit 0; fi
           echo "approved probes=$BASE_SHA tested=$GITHUB_SHA"

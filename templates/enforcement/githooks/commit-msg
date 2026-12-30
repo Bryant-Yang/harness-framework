@@ -2,9 +2,9 @@
 """Zero-Node Conventional Commits gate aligned with commitlint.config.cjs.
 Exit: 0 PASS, 1 commit message violation, 2 hook / file read error.
 """
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 
 TYPES = ('feat', 'fix', 'perf', 'refactor', 'style', 'docs', 'test', 'build', 'ci', 'chore', 'revert')
 HEADER_RE = re.compile(rf'^({"|".join(TYPES)})(?:\(([^\s():]+)\))?!?: (.+)$')
@@ -12,7 +12,12 @@ IGNORED_RE = re.compile(r'^(?:Merge\b|Revert "|Reapply "|(?:fixup|squash|amend)!
 SCISSORS_RE = re.compile(r'^# -+ >8 -+$')
 TRAILING_PUNCT_RE = re.compile(r'[.!?。！？；;，,、：:]$')
 TRAILER_RE = re.compile(r'^(?:BREAKING[ -]CHANGE|[A-Za-z0-9-]+)(?:: |\s#)')
-GUIDE = 'see project commit conventions (e.g. docs/git-commit-conventions.md or HARNESS.md)'
+
+
+def reject(issue, fix, status=1):
+    level = 'FAIL' if status == 1 else 'ERROR'
+    print(f'{level} [commit-msg] Violation: {issue}\n  Fix: {fix}\n  See: docs/git-commit-conventions.md', file=sys.stderr)
+    return status
 
 
 def is_footer_block(block):
@@ -23,15 +28,13 @@ def is_footer_block(block):
 
 def main():
     if len(sys.argv) < 2:
-        print('ERROR [commit-msg]: commit message file path argument is required', file=sys.stderr)
-        return 2
+        return reject('missing required file argument', 'Pass the commit message path.', 2)
     path = Path(sys.argv[1])
     try:
         raw = path.read_bytes()
         raw.decode('utf-8')
     except (OSError, UnicodeDecodeError) as exc:
-        print(f'ERROR [commit-msg]: cannot read commit message: {exc}', file=sys.stderr)
-        return 2
+        return reject(f'cannot read commit message: {exc}', 'Check the path and UTF-8 encoding.', 2)
     # Truncate at Git verbose diff scissors (`git commit -v`) before checking CRLF or body lines.
     kept_raw = []
     lines = []
@@ -43,40 +46,28 @@ def main():
         if not decoded.startswith('#'):
             lines.append(decoded)
     if any(ln.endswith(b'\r\n') for ln in kept_raw):
-        print(f'FAIL [commit-msg]: commit message must use LF line endings, not CRLF; {GUIDE}')
-        return 1
+        return reject('CRLF line endings', 'Save the message with LF line endings.')
     while lines and not lines[-1].strip():
         lines.pop()
     if not lines or not lines[0].strip():
-        print(f'FAIL [commit-msg]: empty commit message; {GUIDE}')
-        return 1
+        return reject('empty commit message', 'Add a header describing the change.')
     header = lines[0]
     if IGNORED_RE.match(header):
         return 0
     if len(header) > 120:
-        print(f'FAIL [commit-msg]: header exceeds 120 chars ({len(header)}); {GUIDE}')
-        return 1
+        return reject(f'header exceeds 120 chars ({len(header)})', 'Shorten the scope or subject.')
     match = HEADER_RE.match(header)
     if not match:
-        print(
-            f'FAIL [commit-msg]: invalid header "{header}"\n'
-            f'  expected: type(optional-scope): subject where type in {{{", ".join(TYPES)}}}\n'
-            f'  guide: {GUIDE}'
-        )
-        return 1
+        return reject('invalid header', f'Use type(optional-scope): subject with type in {{{", ".join(TYPES)}}}.')
     subject = match.group(3)
     if subject != subject.strip():
-        print(f'FAIL [commit-msg]: subject must not have leading or trailing whitespace; {GUIDE}')
-        return 1
+        return reject('whitespace at subject boundary', 'Trim the subject.')
     if len(subject) > 72:
-        print(f'FAIL [commit-msg]: subject exceeds 72 chars ({len(subject)}); {GUIDE}')
-        return 1
+        return reject(f'subject exceeds 72 chars ({len(subject)})', 'Move details into the body.')
     if TRAILING_PUNCT_RE.search(subject):
-        print(f'FAIL [commit-msg]: subject must not end with sentence punctuation ({subject[-1]!r}); {GUIDE}')
-        return 1
+        return reject(f'trailing sentence punctuation ({subject[-1]!r})', 'Remove the final punctuation.')
     if len(lines) >= 2 and lines[1].strip():
-        print(f'FAIL [commit-msg]: leave a blank line between header and body; {GUIDE}')
-        return 1
+        return reject('body starts on line 2', 'Leave a blank line between header and body.')
     # Identify optional trailing footer paragraph preceded by a blank line.
     footer_start = len(lines)
     last_blank = max((i for i in range(1, len(lines)) if not lines[i].strip()), default=None)
@@ -84,8 +75,7 @@ def main():
         footer_start = last_blank + 1
     for idx in range(2, footer_start):
         if len(lines[idx]) > 100:
-            print(f'FAIL [commit-msg]: body line {idx + 1} exceeds 100 chars ({len(lines[idx])}); {GUIDE}')
-            return 1
+            return reject(f'body line {idx + 1} exceeds 100 chars ({len(lines[idx])})', 'Wrap the body line.')
     return 0
 
 

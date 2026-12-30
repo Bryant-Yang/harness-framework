@@ -76,7 +76,7 @@ Gemini CLI / Antigravity → `GEMINI.md`，内容只有一行 `@AGENTS.md` 导�
 - `examples/node-orders-api/` — 假想业务的字段示例，grep 是有限 smoke，业务 fixtures / CI 未实现
 - `scripts/validate-instantiation.py` — 实例化文档、Monorepo 子包入口与锚点检查，不代替语义验收
 - `scripts/audit-project.py` — 已接入项目的版本漂移、`|| true` 假绿扫描器、红线对齐、ADR 重号 / 漏索引与本地钩子体检
-- `templates/enforcement/README.md` — 可信 CI、可选 `scripts/verify.py`、`check-baseline.py --base` 与单向收紧
+- `templates/enforcement/README.md` — 可信 CI、按需路由、baseline 单向收紧、可选行数与夹具检查
 
 ## 最关键的一条
 机制 2.5（红线守门）不可跳过——**红线没有机械闸门就只是装饰**，制造「我们有规矩」的假象比没规矩更危险。

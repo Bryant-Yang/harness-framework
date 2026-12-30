@@ -43,13 +43,13 @@ jobs:
           echo "rules=$BASE_SHA head=$HEAD_SHA tested=$GITHUB_SHA"
           git diff --no-ext-diff --no-renames --name-only --exit-code "$BASE_SHA" "$GITHUB_SHA" -- \
             .github/workflows/ci.yml scripts/check-redlines.sh scripts/verify.py scripts/check-baseline.py \
-            commitlint.config.cjs 'eslint.config.*' \
+            scripts/check-architecture.py commitlint.config.cjs 'eslint.config.*' \
             docs/baselines tests/fixtures/approved || {
               status=$?
               if [ "$status" = 1 ]; then
-                echo 'Protected checks changed. Route to independent Owner review before adoption.'
+                echo 'FAIL [protection] Violation: protected checks changed. Fix: request independent Owner review. See: docs/harness-controls.md §9'
               else
-                echo 'Cannot compare protected checks against the approved base.'
+                echo 'ERROR [protection] Violation: base comparison failed. Fix: verify the checkout and base SHA. See: docs/harness-controls.md §9'
               fi
               exit "$status"
             }
@@ -59,14 +59,21 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           # VERIFY_ENTRY: scripts/verify.py
+          # LINE_GATE: scripts/check-architecture.py
         run: |
           set -eu
+          if [ "${BASE_SHA:-}" = "0000000000000000000000000000000000000000" ]; then
+            set -- --all
+          else
+            set -- --base "${BASE_SHA:-}"
+          fi
           if [ -z "${VERIFY_ENTRY:-}" ]; then
             bash scripts/check-redlines.sh
-          elif [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
-            python3 -I "$VERIFY_ENTRY" --all
           else
-            python3 -I "$VERIFY_ENTRY" --base "$BASE_SHA"
+            python3 -I "$VERIFY_ENTRY" "$@"
+          fi
+          if [ -n "${LINE_GATE:-}" ]; then
+            python3 -I "$LINE_GATE" lines "$@"
           fi
 
       # ↓↓ 以下按项目工具链替换（pnpm / npm / poetry / go …）↓↓
@@ -109,6 +116,8 @@ jobs:
         run: pnpm lint
 
       - name: Test
+        # 保护夹具时替换下一行，原测试只执行一次。
+        # run: python3 -I scripts/check-architecture.py fixtures --root tests/fixtures/approved -- pnpm test
         run: pnpm test
 
       - name: Build

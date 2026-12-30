@@ -33,10 +33,10 @@ check() {
     fi
   done
   # grep 1 means no match; syntax / read / tool errors must remain errors.
-  hits="$(grep -rnE "${INCLUDES[@]}" "${EXCLUDES[@]}" -- "$pattern" "${paths[@]}")"
+  hits="$(grep -rnHE "${INCLUDES[@]}" "${EXCLUDES[@]}" -- "$pattern" "${paths[@]}")"
   status=$?
   case "$status" in
-    0) printf 'FAIL [%s]: %s\n%s\n' "$id" "$msg" "$hits"; fail=1 ;;
+    0) printf 'FAIL [%s] Violation: %s\n  Fix: %s\n  See: HARNESS.md §8 %s\n' "$id" "$hits" "$msg" "$id"; fail=1 ;;
     1) ;;
     *) printf 'ERROR [%s]: grep exited %s\n' "$id" "$status" >&2; error=1 ;;
   esac
@@ -61,12 +61,15 @@ finish() {
       printf 'ERROR [%s]: rule absent or duplicated in EXPECTED_IDS\n' "$active" >&2; error=1
     fi
   done
-  [ "$error" -eq 0 ] || exit 2
+  if [ "$error" -ne 0 ]; then
+    printf '  Violation: incomplete scan\n  Fix: check the reported rule, paths and grep diagnostics.\n  See: HARNESS.md §8\n' >&2
+    exit 2
+  fi
   [ "$fail" -eq 0 ] || exit 1
   printf 'PASS: %s configured lexical checks\n' "${#seen[@]}"
 }
 
 # Enable project checks here; an unconfigured template intentionally exits 2.
-# Include both what failed and where to fix it in the message string.
-# check "R1" "legacy-lib is forbidden; use src/wrappers/new-lib (HARNESS.md §8)" "legacy-lib" src
+# Give each check a concrete fix. The scanner adds the location and rule reference.
+# check "R1" "Replace legacy-lib with src/wrappers/new-lib." "legacy-lib" src
 finish

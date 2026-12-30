@@ -32,10 +32,10 @@ check() {
     fi
   done
   # grep 1 means no match; syntax / read / tool errors must remain errors.
-  hits="$(grep -rnE "${INCLUDES[@]}" "${EXCLUDES[@]}" -- "$pattern" "${paths[@]}")"
+  hits="$(grep -rnHE "${INCLUDES[@]}" "${EXCLUDES[@]}" -- "$pattern" "${paths[@]}")"
   status=$?
   case "$status" in
-    0) printf 'FAIL [%s]: %s\n%s\n' "$id" "$msg" "$hits"; fail=1 ;;
+    0) printf 'FAIL [%s] Violation: %s\n  Fix: %s\n  See: HARNESS-redlines.md %s\n' "$id" "$hits" "$msg" "$id"; fail=1 ;;
     1) ;;
     *) printf 'ERROR [%s]: grep exited %s\n' "$id" "$status" >&2; error=1 ;;
   esac
@@ -60,16 +60,19 @@ finish() {
       printf 'ERROR [%s]: rule absent or duplicated in EXPECTED_IDS\n' "$active" >&2; error=1
     fi
   done
-  [ "$error" -eq 0 ] || exit 2
+  if [ "$error" -ne 0 ]; then
+    printf '  Violation: incomplete scan\n  Fix: check the reported rule, paths and grep diagnostics.\n  See: HARNESS-redlines.md\n' >&2
+    exit 2
+  fi
   [ "$fail" -eq 0 ] || exit 1
   printf 'PASS: %s configured lexical checks\n' "${#seen[@]}"
 }
 
-check "R1" "domain/ 禁止 import prisma（DB 只能从 db/ 进）" "from ['\"]@?prisma" src/domain
-check "R2" "被拆分的旧单体禁止复活" "@acme/monolith" src
-check "R3" "禁止类型逃逸 as any / as unknown" '\bas any\b|as unknown as' src
-check "R4" "禁止裸 process.env，走 config/env.ts" "process\.env\." src/services src/domain src/routes
-check "R5" "禁止 console.log，走 logger" "console\.(log|debug)" src
-check "R6" "路由层禁止裸 SQL 字符串" "(SELECT|INSERT|UPDATE|DELETE)[[:space:]]" src/routes
+check "R1" "把 Prisma 访问移到 db/，给 domain/ 传入领域数据" "from ['\"]@?prisma" src/domain
+check "R2" "用拆分后的订单服务替换旧单体依赖" "@acme/monolith" src
+check "R3" "收窄实际类型，移除绕过检查的断言" '\bas any\b|as unknown as' src
+check "R4" "通过 config/env.ts 读取配置" "process\.env\." src/services src/domain src/routes
+check "R5" "改用统一 logger" "console\.(log|debug)" src
+check "R6" "把 SQL 移到 repository，由路由调用 service" "(SELECT|INSERT|UPDATE|DELETE)[[:space:]]" src/routes
 # R7 / R8 are illustrative CI / commitlint policies, not implemented by this sample.
 finish

@@ -3,13 +3,13 @@
 # Exit: 0 PASS, 1 violation, 2 configuration / scanner error.
 set -uo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  echo 'ERROR [pre-commit]: unable to resolve git top-level directory' >&2
+  echo 'ERROR [pre-commit] Violation: no Git worktree. Fix: run inside the project. See: HARNESS.md §6' >&2
   exit 2
 }
 cd "$ROOT" || exit 2
 
 if [ ! -f "$ROOT/scripts/check-redlines.sh" ]; then
-  echo 'ERROR [pre-commit]: missing scripts/check-redlines.sh (remove .githooks/pre-commit if lexical redlines are unused)' >&2
+  echo 'ERROR [pre-commit] Violation: missing scripts/check-redlines.sh. Fix: restore the configured scanner. See: HARNESS.md §8' >&2
   exit 2
 fi
 

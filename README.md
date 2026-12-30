@@ -1,4 +1,4 @@
-# Harness Framework 2.6.0 —— 可验证的工程契约
+# Harness Framework 2.7.0 —— 可验证的工程契约
 
 > 作者：Bryant Yang
 >
@@ -9,9 +9,18 @@
 
 ---
 
-## 2.6 升级了什么
+## 2.7 升级了什么
 
 日常仍从 `AGENTS.md → workflow` 进入，沿用项目的验证命令。minimal 保持四份模板，不增加日常必填项、服务或第三方依赖。已接入项目只合并受影响的部分。
+
+| 遇到的情况 | 接入方式 |
+| --- | --- |
+| 单个文件反复膨胀 | 默认按职责审查。可选[行数门禁](templates/enforcement/README.md#可选架构门禁)区分生产和测试，拦截新超限和存量超限文件继续增长 |
+| 测试写回了批准样本 | 可选[夹具检查](templates/enforcement/README.md#可选架构门禁)在同一次测试前后比较指定目录的文件清单和 SHA-256 |
+| Agent 收到失败后无从定位 | 门禁以 `Violation / Fix / See` 报告现场、修复动作和契约位置 |
+| 边界错误只说预期 | [错误处理规范](templates/HARNESS.template.md)要求写出观察到的状态，由 Review 判断，默认不设禁词表 |
+
+## 2.6 的验证机制
 
 | 遇到的情况 | 接入方式 |
 | --- | --- |
@@ -140,6 +149,7 @@ harness-framework/
     │   ├── githooks/                   #   【零 Node】pre-commit 跑红线 + commit-msg 验提交格式
     │   ├── scripts/check-redlines.sh   #   【语言无关】grep 闸门，改后缀即跨语言
     │   ├── scripts/verify.py           #   可选的按路径选择检查入口
+    │   ├── scripts/check-architecture.py # 可选的文件行数与夹具检查
     │   ├── scripts/install-githooks.sh #   安全挂载 core.hooksPath=.githooks
     │   ├── commitlint.config.cjs       #   【语言无关】CI 范围校验配置
     │   ├── ci.yml                      #   骨架：redlines→typecheck→lint→test→build

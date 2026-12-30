@@ -2,11 +2,11 @@
 """Adversarial probes for shipped lexical scanners and baseline comparison."""
 import argparse
 import os
-from pathlib import Path
 import shutil
 import subprocess
-import tempfile
 import sys
+import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNT = 0
@@ -14,10 +14,13 @@ COUNT = 0
 
 def run(command, cwd, status, diagnostic=None, env=None):
     global COUNT
-    result = subprocess.run(command, cwd=cwd, text=True, capture_output=True, env=env)
+    result = subprocess.run(command, cwd=cwd, text=True, capture_output=True, env=env, check=False)
     assert result.returncode == status, (command, result.returncode, result.stdout, result.stderr)
     if diagnostic:
         assert diagnostic in result.stdout + result.stderr, (diagnostic, result.stdout, result.stderr)
+    if status and Path(command[1]).name != 'install-githooks.sh':
+        output = result.stdout + result.stderr
+        assert all(field in output for field in ('Violation:', 'Fix:', 'See:')), output
     COUNT += 1
     return result
 
@@ -45,7 +48,8 @@ def main():
         for rule, folder, code in cases:
             probe = project / f'src/{folder}/probe.ts'
             probe.write_text(code)
-            run(command, project, 1, f'FAIL [{rule}]')
+            result = run(command, project, 1, f'FAIL [{rule}]')
+            assert 'probe.ts:1:' in result.stdout and f'See: HARNESS-redlines.md {rule}' in result.stdout
             probe.unlink()
         run(command, project, 0)
         script.write_text(original.replace('check "R2"', '# check "R2"'))

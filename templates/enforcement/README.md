@@ -9,7 +9,7 @@
 3. 对语法 / 结构保证接 AST / lint / 结构测试。TS 骨架注册 parser / plugin，适配层仅豁免重依赖，不豁免全局旧依赖禁令。
 4. 有对应提交规范时复制 `commitlint.config.cjs`，并将 CLI 和 preset 写进项目 lockfile；同时可复制 `githooks/` 到项目 `.githooks/`、复制 `scripts/install-githooks.sh` 到 `scripts/` 并运行 `bash scripts/install-githooks.sh`，无需 Node 即可在本地提交时执行 `pre-commit`（跑 `check-redlines.sh`）与 `commit-msg`（验 Conventional Commits）。本地钩子能堵住远端 CI 尚未接线前的本地提交空窗，但因 Git 存在 `--no-verify`，服务端 CI 仍是最终兜底。
 5. 合并到现有 CI，按实际授权配置 required checks / branch protection；无权限则列出具体外部待办。
-6. 验证每条规则的合法、违规与错误输入；清理本次探针，必要检查再通过。失败反馈要能定位规则、文件和修复事实源。
+6. 验证每条规则的合法、违规与错误输入。清理本次探针，必要检查再通过。自有门禁用 `Violation` 给出规则和实测位置或状态，`Fix` 指出修复动作，`See` 指向项目实际契约。第三方工具保留原始诊断。
 
 ## 可信规则与变更路由
 
@@ -30,6 +30,33 @@ python3 -I scripts/verify.py --base "$BASE_SHA"
 ```
 
 `--plan` 只解释选择，不能当作通过证据。CI 骨架默认直接跑原红线。需要在 CI 复用此入口时，确认它保留原必跑项，再启用 `VERIFY_ENTRY` 并将实际路径纳入保护。该步骤在安装依赖前执行。依赖真实服务、浏览器或工具链的检查接在就绪之后，项目命令负责启动、断言和回收。路径匹配不推断依赖关系，公共包要显式包含消费方。
+
+## 可选架构门禁
+
+两项独立启用，默认均关闭。缺少等价检查时复制 [check-architecture.py](scripts/check-architecture.py) 到项目 `scripts/`，从仓库根运行，仅需 Python 3.10+ 标准库，行数检查另需 Git。沿用现有 CI，保护脚本、调用参数和批准样本路径。返回 0 表示通过或仅警告，1 表示违规，2 表示配置或执行错误。两种非零都阻断。
+
+**文件行数。** 默认按职责审查。需要限制膨胀时，在 HARNESS §8 登记范围和命令，在 [CI 骨架](ci.yml) 中启用 `LINE_GATE`。无需启用 `VERIFY_ENTRY`。
+
+```bash
+python3 -I scripts/check-architecture.py lines
+python3 -I scripts/check-architecture.py lines --base "$BASE_SHA" \
+  --production 500 1000 --tests 1200 2000 --exclude 'src/datasets/*'
+```
+
+- 上例阈值为默认值。物理行数含空行、注释和无换行结尾的末行。严格超过第一档给 WARN，超过第二档才检查增长。同路径从 13000 行变为 13000 或 12999 行只警告，变为 13001 行则失败。新建或改名按新路径判断，不继承旧额度。
+- 默认比较 HEAD 与当前工作区，包含未忽略的新文件。CI 和已提交分支显式传可信基准的完整 commit SHA，缺失或读取错误阻断。首次推送没有历史基准时用 `--all` 扫描全部当前文件，不保留历史超限额度。无需另建台账。
+- 脚本顶部定义源码后缀、测试目录与命名规则、生成文件及第三方目录排除项。按项目调整，可重复传 `--exclude` 匹配仓库相对路径（Python fnmatch，`*` 可跨目录）。计数无法判断职责，按行为边界拆分，避免压行。
+
+**夹具只读。** 将原测试命令放在 `--` 后，替换 CI 的 Test 命令。按实际位置重复指定目录，避免漏掉嵌套包。
+
+```bash
+python3 -I scripts/check-architecture.py fixtures \
+  --root tests/fixtures/approved --root internal/snapshot/testdata -- pnpm test
+```
+
+递归比较测试前后的文件路径和 SHA-256，包含未跟踪文件。新增、删除、改写均报出路径，原命令只运行一次，失败后仍检查差异。测试退出 1 记 FAIL，其余非零记 ERROR。目录须存在于项目内，拒绝符号链接、特殊文件和读取错误。需要写入时使用临时副本，检查器不自动恢复文件。
+
+前后快照只能发现终态差异。测试前已改动的样本靠上面的可信基准保护，临时改写又恢复需用只读挂载等隔离手段。合法更新走独立审阅。
 
 ## 结果与检测边界
 
